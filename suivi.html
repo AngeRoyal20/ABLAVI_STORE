@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,7 +7,9 @@
   <title>Suivi Commande - ABLAVI STORE</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
   <header>
     <div class="logo">ABLAVI<span>STORE</span></div>
     <nav>
@@ -21,71 +24,113 @@
   </header>
 
   <main class="page-apropos">
+
     <div class="titre-page">
       <h1>Suivi de Commande</h1>
-      <p>Entre ton numéro de commande pour voir où en est ton colis. Ex : ABLAVI-1234</p>
+      <p>Entre ton numéro de commande pour voir où en est ton colis. Ex : ABL123456789</p>
     </div>
 
-    <!-- FORMULAIRE SUIVI -->
+    <!-- FORMULAIRE DE SUIVI -->
     <section class="bloc" style="text-align:center;">
-      <h2 style="display:block; text-align:center; border-bottom:none;">Où En Est Ma Commande ?</h2>
-      <p style="text-align:center;">Ton numéro est dans le message de confirmation après ton paiement.</p>
+
+      <h2 style="display:block; text-align:center; border-bottom:none;">
+        Où En Est Ma Commande ?
+      </h2>
+
+      <p style="text-align:center;">
+        Ton numéro se trouve dans ton message de confirmation de commande.
+      </p>
+
       <br>
-      <input type="text" id="numero-suivi" placeholder="Ex : ABLAVI-1234" class="input-panier" style="text-align:center; font-weight:bold; text-transform:uppercase;">
-      <button onclick="suivreCommande()" class="btn-rose" style="border:none; cursor:pointer; width:100%;">Suivre Ma Commande 🔍</button>
+
+      <input
+        type="text"
+        id="numero-suivi"
+        placeholder="Ex : ABL123456789"
+        class="input-panier"
+        style="text-align:center; font-weight:bold; text-transform:uppercase;"
+      >
+
+      <button
+        onclick="suivreCommande()"
+        id="btn-suivi"
+        class="btn-rose"
+        style="border:none; cursor:pointer; width:100%;"
+      >
+        Suivre Ma Commande 🔍
+      </button>
+
       <p id="message-suivi" style="margin-top:12px; font-weight:bold;"></p>
+
       <div id="resultat-suivi"></div>
+
     </section>
 
     <!-- LES 3 ÉTAPES -->
     <section class="bloc">
+
       <h2>Les 3 Étapes de Ta Commande</h2>
+
       <div class="grille-objectifs">
+
         <div class="carte-objectif">
           <span class="icone-objectif">📦</span>
           <h3>1. En préparation</h3>
-          <p>On a reçu ta commande. On prépare ton colis avec soin. Ça prend quelques heures.</p>
+          <p>On a reçu ta commande. On prépare ton colis avec soin.</p>
         </div>
+
         <div class="carte-objectif">
           <span class="icone-objectif">🚚</span>
           <h3>2. En cours de livraison</h3>
-          <p>Ton colis est parti ! Le livreur est en route vers toi à San Pedro ou dans ta ville.</p>
+          <p>Ton colis est parti ! Le livreur est en route vers toi.</p>
         </div>
+
         <div class="carte-objectif">
           <span class="icone-objectif">✅</span>
           <h3>3. Livrée</h3>
-          <p>Ton colis est arrivé ! Vérifie tes produits et dis-nous sur WhatsApp si tout est bon.</p>
+          <p>Ton colis est arrivé ! Merci d'avoir choisi ABLAVI STORE.</p>
         </div>
-      </div>
-    </section>
 
-    <!-- MES COMMANDES -->
-    <section class="bloc">
-      <h2>Mes Commandes Sur Cet Appareil</h2>
-      <p>Voici les commandes que tu as passées sur ce téléphone / ordinateur :</p>
-      <br>
-      <div id="mes-commandes"></div>
-      <button onclick="afficherMesCommandes()" class="btn-rose" style="border:none; cursor:pointer; margin-top:10px;">Actualiser la liste ↻</button>
+      </div>
+
     </section>
 
     <!-- AIDE -->
     <section class="bloc">
+
       <h2>Tu N'as Pas Ton Numéro ?</h2>
+
       <ul class="liste-simple">
-        <li>✅ Vérifie ton WhatsApp, on t'a envoyé ton numéro après ton paiement</li>
-        <li>✅ Vérifie dans "Mes Commandes" juste au-dessus, sur ce même téléphone</li>
-        <li>✅ Si tu as commandé sur un autre téléphone, écris-nous avec ton nom</li>
+        <li>✅ Vérifie ton WhatsApp : ton numéro de commande y est indiqué.</li>
+        <li>✅ Vérifie ton message de confirmation après ta commande.</li>
+        <li>✅ Si tu as perdu ton numéro, contacte-nous sur WhatsApp.</li>
       </ul>
-      <a href="https://wa.me/2250700000000?text=Bonjour%2C%20j%27ai%20perdu%20mon%20num%C3%A9ro%20de%20commande" target="_blank" class="btn-rose">💬 Retrouver mon numéro sur WhatsApp</a>
+
+      <a
+        href="https://wa.me/2250101538258?text=Bonjour%2C%20j%27ai%20perdu%20mon%20num%C3%A9ro%20de%20commande."
+        target="_blank"
+        class="btn-rose"
+      >
+        💬 Retrouver mon numéro sur WhatsApp
+      </a>
+
     </section>
+
   </main>
 
+  <!-- FOOTER -->
   <footer class="footer-ablavi">
+
     <div class="footer-annuaire">
       <h3 class="titre-annuaire">ANNUAIRE DES MARQUES</h3>
-      <p><strong>FASHION :</strong> <span>Gloss | Chouchou | Fleur Cheveux | Sacs | Bracelets</span></p>
+      <p>
+        <strong>FASHION :</strong>
+        <span>Gloss | Chouchou | Fleur Cheveux | Sacs | Bracelets</span>
+      </p>
     </div>
+
     <div class="footer-colonnes">
+
       <div class="footer-col">
         <h4>CATÉGORIES POPULAIRES</h4>
         <a href="index.html">Gloss</a>
@@ -94,6 +139,7 @@
         <a href="index.html">Sacs</a>
         <a href="index.html">Bracelets</a>
       </div>
+
       <div class="footer-col">
         <h4>NOTRE ENTREPRISE</h4>
         <a href="apropos.html">Qui Sommes Nous ?</a>
@@ -101,6 +147,7 @@
         <a href="aide.html">Aide & FAQ</a>
         <a href="suivi.html">Suivi Commande</a>
       </div>
+
       <div class="footer-col">
         <h4>SERVICES</h4>
         <a href="#">Livraison Rapide</a>
@@ -108,77 +155,267 @@
         <a href="#">Service Client Disponible 24h/24</a>
         <a href="#">Retour Facile sous 24h</a>
       </div>
+
       <div class="footer-col">
         <h4>CONTACT</h4>
         <p>📍 (+225) San Pedro - Cité,<br>Près du Collège La Ruche, Côte D'Ivoire</p>
         <p>📞 +225 07 00 00 00 00</p>
         <p>✉️ AblaviStore@Gmail.Com</p>
-        <a href="https://wa.me/2250700000000" target="_blank" class="btn-whatsapp-footer">💬 WhatsApp</a>
+
+        <a
+          href="https://wa.me/2250101538258"
+          target="_blank"
+          class="btn-whatsapp-footer"
+        >
+          💬 WhatsApp
+        </a>
       </div>
+
     </div>
+
     <div class="footer-copy">
       <p>Copyright © By THE BLACK ANGEL.</p>
     </div>
+
   </footer>
 
+  <!-- SCRIPT DE SUIVI -->
   <script>
-    function suivreCommande() {
-      let numero = document.getElementById("numero-suivi").value.trim().toUpperCase();
+
+    // Connexion à Google Sheets
+    const API = "https://script.google.com/macros/s/AKfycbxwP4OEqaDTnl__uRGkhABDKdbL7In6FpFrZpP-wkJi1ltLQAbi1GzV1k58LJ0HTcM/exec";
+
+    const WHATSAPP = "2250101538258";
+
+    // Sécurisation des données affichées dans la page
+    function echapperHTML(texte) {
+      return String(texte ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[caractere]);
+    }
+
+    // Déterminer l'icône et la couleur du statut
+    function informationsStatut(statut) {
+
+      let s = String(statut || "").toLowerCase().trim();
+
+      if (s === "livrée" || s === "livree") {
+        return {
+          icone: "✅",
+          couleur: "green"
+        };
+      }
+
+      if (
+        s === "en cours de livraison" ||
+        s === "expédiée" ||
+        s === "expediee"
+      ) {
+        return {
+          icone: "🚚",
+          couleur: "#2196F3"
+        };
+      }
+
+      if (s === "annulée" || s === "annulee") {
+        return {
+          icone: "❌",
+          couleur: "red"
+        };
+      }
+
+      if (s === "en préparation" || s === "en preparation") {
+        return {
+          icone: "📦",
+          couleur: "orange"
+        };
+      }
+
+      return {
+        icone: "⏳",
+        couleur: "orange"
+      };
+    }
+
+    // Rechercher une commande dans Google Sheets
+    async function suivreCommande() {
+
+      let numero = document.getElementById("numero-suivi")
+        .value.trim().toUpperCase();
+
       let msg = document.getElementById("message-suivi");
       let zone = document.getElementById("resultat-suivi");
+      let bouton = document.getElementById("btn-suivi");
+
       if (!numero) {
-        msg.textContent = "⚠️ Entre ton numéro de commande ! Ex : ABLAVI-1234";
+        msg.textContent = "⚠️ Entre ton numéro de commande !";
         msg.style.color = "red";
         zone.innerHTML = "";
         return;
       }
-      let commandes = JSON.parse(localStorage.getItem("commandes")) || [];
-      let trouve = commandes.find(c => c.numero.toUpperCase() === numero);
-      if (!trouve) {
-        msg.textContent = "❌ Aucune commande trouvée avec le numéro " + numero;
+
+      msg.textContent = "Recherche de ta commande...";
+      msg.style.color = "#555";
+      zone.innerHTML = "";
+
+      bouton.disabled = true;
+      bouton.textContent = "Recherche en cours...";
+
+      try {
+
+        // Récupération des commandes depuis Google Sheets
+        const reponse = await fetch(API + "?t=" + Date.now(), {
+          cache: "no-store"
+        });
+
+        if (!reponse.ok) {
+          throw new Error("Erreur de connexion : " + reponse.status);
+        }
+
+        const data = await reponse.json();
+
+        if (!data || !Array.isArray(data.commandes)) {
+          throw new Error("Les données des commandes sont incorrectes.");
+        }
+
+        // Recherche par identifiant de commande
+        let trouve = data.commandes.find(c =>
+          String(c.idCommande || "").trim().toUpperCase() === numero
+        );
+
+        if (!trouve) {
+
+          msg.textContent = "❌ Aucune commande trouvée avec le numéro " + numero;
+          msg.style.color = "red";
+
+          zone.innerHTML = `
+            <p style="text-align:center;">
+              Vérifie ton numéro de commande ou contacte-nous sur WhatsApp.
+            </p>
+          `;
+
+          return;
+        }
+
+        // Récupération des informations
+        let statut = trouve.statut || "En attente";
+        let info = informationsStatut(statut);
+
+        let nom = echapperHTML(trouve.nomClient);
+        let telephone = echapperHTML(trouve.telephone);
+        let produits = echapperHTML(trouve.produits)
+          .replace(/\n/g, "<br>");
+
+        let adresse = echapperHTML(trouve.adresse);
+        let identifiant = echapperHTML(trouve.idCommande);
+        let paiement = echapperHTML(trouve.paiement);
+
+        let total = Number(trouve.total) || 0;
+
+        // Affichage de la commande
+        msg.textContent = "✅ Commande trouvée avec succès !";
+        msg.style.color = "green";
+
+        zone.innerHTML = `
+
+          <div style="
+            background:#FFF5F7;
+            padding:18px;
+            border-radius:12px;
+            margin-top:12px;
+            border:1px solid #FFE3EE;
+            text-align:left;
+          ">
+
+            <p style="
+              text-align:center;
+              font-size:20px;
+              color:${info.couleur};
+              font-weight:bold;
+            ">
+              ${info.icone} ${echapperHTML(statut)}
+            </p>
+
+            <p style="
+              text-align:center;
+              font-weight:bold;
+            ">
+              Commande : ${identifiant}
+            </p>
+
+            <hr style="margin:10px 0;">
+
+            <p>👤 <strong>Client :</strong> ${nom}</p>
+
+            <p>📱 <strong>Téléphone :</strong> ${telephone}</p>
+
+            <p>📍 <strong>Adresse :</strong> ${adresse}</p>
+
+            <p>💳 <strong>Paiement :</strong> ${paiement}</p>
+
+            <hr style="margin:10px 0;">
+
+            <p><strong>🛍️ Produits commandés :</strong></p>
+
+            <p>${produits}</p>
+
+            <p style="margin-top:12px;">
+              <strong>Total : ${total.toLocaleString("fr-FR")} F CFA</strong>
+            </p>
+
+            <p style="text-align:center; margin-top:15px;">
+
+              <a
+                href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
+                  "Bonjour, je souhaite avoir des nouvelles de ma commande " + trouve.idCommande
+                )}"
+                target="_blank"
+                class="btn-rose"
+                style="padding:8px 16px; font-size:13px;"
+              >
+                💬 Demander des nouvelles sur WhatsApp
+              </a>
+
+            </p>
+
+          </div>
+
+        `;
+
+      } catch (erreur) {
+
+        console.error("Erreur de suivi :", erreur);
+
+        msg.textContent = "⚠️ Impossible de récupérer les commandes.";
         msg.style.color = "red";
-        zone.innerHTML = "<p style='text-align:center;'>Vérifie ton numéro ou écris-nous sur WhatsApp avec ton nom.</p>";
-        return;
-      }
-      let etape = trouve.statut || "En préparation";
-      let icone = etape === "Livrée" ? "✅" : etape === "En cours de livraison" ? "🚚" : "📦";
-      let couleur = etape === "Livrée" ? "green" : etape === "En cours de livraison" ? "#2196F3" : "orange";
-      msg.textContent = "✅ Commande trouvée !";
-      msg.style.color = "green";
-      zone.innerHTML = `
-        <div style="background:#FFF5F7; padding:18px; border-radius:12px; margin-top:12px; border:1px solid #FFE3EE; text-align:left;">
-          <p style="text-align:center; font-size:20px;"><strong>${icone} ${etape}</strong></p>
-          <p style="text-align:center; color:${couleur}; font-weight:bold;">Commande : ${trouve.numero}</p>
-          <hr style="margin:10px 0;">
-          <p>👤 <strong>${trouve.nom}</strong></p>
-          <p>📱 ${trouve.whatsapp}</p>
-          <p>📍 Livraison : ${trouve.commune}</p>
-          <p>💳 Paiement : ${trouve.mode} ${trouve.promo ? " | 🎁 Promo : " + trouve.promo : ""}</p>
-          <p>🛍️ ${(trouve.articles || []).join("<br>")}</p>
-          <p><strong>Total payé : ${trouve.total} F CFA</strong></p>
-          <p style="text-align:center; margin-top:10px;">
-            <a href="https://wa.me/2250700000000?text=${encodeURIComponent("Bonjour, je suis " + trouve.nom + ", je veux des nouvelles de ma commande " + trouve.numero)}" target="_blank" class="btn-rose" style="padding:8px 16px; font-size:13px;">💬 Demander des nouvelles sur WhatsApp</a>
+
+        zone.innerHTML = `
+          <p style="text-align:center;">
+            Vérifie ta connexion Internet et réessaie dans quelques instants.
           </p>
-        </div>
-      `;
-    }
-    function afficherMesCommandes() {
-      let commandes = JSON.parse(localStorage.getItem("commandes")) || [];
-      let zone = document.getElementById("mes-commandes");
-      if (commandes.length === 0) {
-        zone.innerHTML = "<p>Aucune commande sur cet appareil pour le moment. Quand tu vas commander, elle va apparaître ici.</p>";
-        return;
+        `;
+
+      } finally {
+
+        bouton.disabled = false;
+        bouton.textContent = "Suivre Ma Commande 🔍";
+
       }
-      zone.innerHTML = commandes.slice().reverse().map(c => {
-        let icone = (c.statut === "Livrée") ? "✅" : (c.statut === "En cours de livraison") ? "🚚" : "📦";
-        return `<div style="background:#FFF5F7; padding:12px; border-radius:12px; margin-bottom:10px; border:1px solid #FFE3EE;">
-          <p><strong>${c.numero}</strong> - ${icone} ${c.statut || "En préparation"}</p>
-          <p style="color:#555; margin:0;">${c.nom} - ${c.commune} - <strong>${c.total} F CFA</strong></p>
-          <button onclick="document.getElementById('numero-suivi').value='${c.numero}'; suivreCommande(); window.scrollTo({top:0, behavior:'smooth'});" class="btn-rose" style="border:none; cursor:pointer; padding:8px 14px; font-size:13px; margin-top:8px;">Voir le détail →</button>
-        </div>`;
-      }).join("");
+
     }
-    afficherMesCommandes();
+
+    // Permet de lancer la recherche avec la touche Entrée
+    document.getElementById("numero-suivi").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        suivreCommande();
+      }
+    });
+
   </script>
+
 </body>
 </html>
