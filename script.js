@@ -2,12 +2,11 @@
 // ================================================
 // ABLAVI STORE - SCRIPT PRINCIPAL
 // Connexion Google Sheets
+// ================================================
 
-// ======================================
 const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
 
 let tousProduits = [];
-
 let produitsAffiches = [];
 let panier = [];
 let promoAppliquee = 0;
@@ -552,6 +551,17 @@ function afficherPanier() {
 
     document.body.style.overflow = "hidden";
 
+    // Toujours afficher VALIDЕR à l'ouverture du panier
+
+    let btnPayer = document.querySelector(
+        'button[onclick*="payerCommande"]'
+    );
+
+    if (btnPayer) {
+        btnPayer.textContent = "VALIDER";
+        btnPayer.disabled = commandeEnCours;
+    }
+
     mettreAJourPanier();
 }
 
@@ -1011,7 +1021,6 @@ async function payerCommande() {
         ).join(", ");
 
         // Envoyer les identifiants et quantités au serveur.
-        // Le serveur vérifiera les stocks réels dans Google Sheets.
 
         let articles = panier.map(p => ({
             id: String(p.id),
@@ -1147,7 +1156,9 @@ async function payerCommande() {
 
             btnPayer.disabled = false;
 
-            btnPayer.textContent = "VALIDER LA COMMANDE";
+            // Le bouton reprend toujours le texte VALIDЕR
+
+            btnPayer.textContent = "VALIDER";
         }
     }
 }
