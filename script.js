@@ -4,7 +4,8 @@
 // Connexion Google Sheets
 // ================================================
 
-const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
+const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPY-DH1yDKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
+
 let tousProduits = [];
 let produitsAffiches = [];
 let panier = [];
@@ -17,7 +18,20 @@ const PRODUITS_SECOURS = [];
 console.log("ABLAVI STORE : script.js chargé");
 
 // ================================================
-// 1. CHARGEMENT DES PRODUITS
+// 1. OUTIL DE SÉCURITÉ POUR L'AFFICHAGE HTML
+// ================================================
+
+function echapperHTML(texte) {
+    return String(texte ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+// ================================================
+// 2. CHARGEMENT DES PRODUITS
 // ================================================
 
 async function chargerProduits() {
@@ -56,7 +70,6 @@ async function chargerProduits() {
 
             id: p.id,
 
-            // Référence commerciale réelle
             reference: String(
                 p.reference ||
                 p["numero produit"] ||
@@ -99,7 +112,7 @@ async function chargerProduits() {
 }
 
 // ================================================
-// 2. AFFICHAGE DES PRODUITS
+// 3. AFFICHAGE DES PRODUITS
 // ================================================
 
 function afficherProduits() {
@@ -134,6 +147,10 @@ function afficherProduits() {
             Number(p.stock) - dejaDansPanier
         );
 
+        let stockTotal = Math.max(0, Number(p.stock) || 0);
+
+        let epuise = stockTotal <= 0;
+
         return `
         <div class="carte-produit" style="
             text-align:center;
@@ -148,8 +165,8 @@ function afficherProduits() {
         ">
 
             <img
-                src="${p.image}"
-                alt="${p.nom}"
+                src="${echapperHTML(p.image)}"
+                alt="${echapperHTML(p.nom)}"
                 onerror="this.src='https://via.placeholder.com/300x300?text=ABLAVI'"
                 style="
                     width:100% !important;
@@ -166,11 +183,11 @@ function afficherProduits() {
                 margin:8px 0 5px;
                 font-size:16px;
             ">
-                ${p.nom}
+                ${echapperHTML(p.nom)}
             </h3>
 
             <p style="text-align:center;width:100%;margin:5px 0;">
-                ${p.description}
+                ${echapperHTML(p.description)}
             </p>
 
             <p style="text-align:center;width:100%;margin:5px 0;">
@@ -182,12 +199,15 @@ function afficherProduits() {
                 text-align:center;
                 width:100%;
                 margin:5px 0;
-                font-size:12px;
-                color:${stockRestant > 0 ? 'green' : 'red'};
+                font-size:13px;
+                font-weight:bold;
+                color:${epuise ? 'red' : stockRestant > 0 ? 'green' : 'orange'};
             ">
-                ${stockRestant > 0
-                    ? 'Disponible : ' + stockRestant
-                    : 'Rupture'}
+                ${epuise
+                    ? 'ÉPUISÉ'
+                    : stockRestant > 0
+                        ? 'Disponible : ' + stockRestant
+                        : 'Stock réservé dans le panier'}
             </p>
 
             <div style="
@@ -198,13 +218,15 @@ function afficherProduits() {
                 margin:10px 0;
             ">
 
-                <button onclick="changerQte('${p.id}', -1)"
+                <button
+                    onclick="changerQte('${p.id}', -1)"
+                    ${epuise || qte <= 0 ? 'disabled' : ''}
                     style="
                         width:35px;
                         height:35px;
                         border-radius:50%;
                         border:1px solid #ff69b4;
-                        background:#fff;
+                        background:${epuise || qte <= 0 ? '#eee' : '#fff'};
                         color:#ff69b4;
                         font-size:20px;
                         font-weight:bold;
@@ -222,14 +244,15 @@ function afficherProduits() {
                     ${qte}
                 </span>
 
-                <button onclick="changerQte('${p.id}', 1)"
-                    ${qte >= stockRestant ? 'disabled' : ''}
+                <button
+                    onclick="changerQte('${p.id}', 1)"
+                    ${epuise || qte >= stockRestant ? 'disabled' : ''}
                     style="
                         width:35px;
                         height:35px;
                         border-radius:50%;
                         border:none;
-                        background:${qte >= stockRestant ? '#ccc' : '#ff69b4'};
+                        background:${epuise || qte >= stockRestant ? '#ccc' : '#ff69b4'};
                         color:#fff;
                         font-size:20px;
                         font-weight:bold;
@@ -242,11 +265,11 @@ function afficherProduits() {
 
             <button
                 onclick="ajouterPanier('${p.id}')"
-                ${stockRestant <= 0 || qte <= 0 ? 'disabled' : ''}
+                ${epuise || stockRestant <= 0 || qte <= 0 ? 'disabled' : ''}
                 style="
                     width:100%;
                     padding:12px;
-                    background:${stockRestant <= 0 || qte <= 0 ? '#ccc' : '#ff69b4'};
+                    background:${epuise || stockRestant <= 0 || qte <= 0 ? '#ccc' : '#ff69b4'};
                     color:#fff;
                     border:none;
                     border-radius:8px;
@@ -254,7 +277,7 @@ function afficherProduits() {
                     cursor:pointer;
                 "
             >
-                Ajouter au panier
+                ${epuise ? 'ÉPUISÉ' : 'Ajouter au panier'}
             </button>
 
         </div>
@@ -264,7 +287,7 @@ function afficherProduits() {
 }
 
 // ================================================
-// 3. GESTION DES QUANTITÉS
+// 4. GESTION DES QUANTITÉS
 // ================================================
 
 function changerQte(id, delta) {
@@ -279,6 +302,11 @@ function changerQte(id, delta) {
         0,
         Number(produit.stock) || 0
     );
+
+    if (stockDisponible <= 0) {
+        alert("Ce produit est épuisé.");
+        return;
+    }
 
     let produitPanier = panier.find(
         p => String(p.id) === String(id)
@@ -316,7 +344,7 @@ function changerQte(id, delta) {
 }
 
 // ================================================
-// 4. FILTRAGE DES CATÉGORIES
+// 5. FILTRAGE DES CATÉGORIES
 // ================================================
 
 function filtrer(cat) {
@@ -337,7 +365,7 @@ function filtrer(cat) {
 }
 
 // ================================================
-// 5. RECHERCHE DES PRODUITS
+// 6. RECHERCHE DES PRODUITS
 // ================================================
 
 function rechercher() {
@@ -358,7 +386,7 @@ function rechercher() {
 }
 
 // ================================================
-// 6. AJOUTER AU PANIER
+// 7. AJOUTER AU PANIER
 // ================================================
 
 function ajouterPanier(id) {
@@ -419,7 +447,7 @@ function ajouterPanier(id) {
 }
 
 // ================================================
-// 7. MISE À JOUR DU PANIER
+// 8. MISE À JOUR DU PANIER
 // ================================================
 
 function mettreAJourPanier() {
@@ -454,7 +482,7 @@ function mettreAJourPanier() {
 
             ? panier.map((p, i) => `
                 <p style="text-align:center">
-                    ${p.nom} x${p.qte} -
+                    ${echapperHTML(p.nom)} x${p.qte} -
                     ${p.prix * p.qte} F CFA
                     <button onclick="retirerPanier(${i})">✕</button>
                 </p>
@@ -484,7 +512,7 @@ function mettreAJourPanier() {
 }
 
 // ================================================
-// 8. RETIRER UN PRODUIT DU PANIER
+// 9. RETIRER UN PRODUIT DU PANIER
 // ================================================
 
 function retirerPanier(i) {
@@ -497,7 +525,7 @@ function retirerPanier(i) {
 }
 
 // ================================================
-// 9. AFFICHER LE PANIER
+// 10. AFFICHER LE PANIER
 // ================================================
 
 function afficherPanier() {
@@ -540,7 +568,7 @@ function fermerPanier() {
 }
 
 // ================================================
-// 10. CONDITIONS DE PAIEMENT
+// 11. CONDITIONS DE PAIEMENT
 // ================================================
 
 function voirConditions() {
@@ -570,7 +598,7 @@ function fermerConditions() {
 }
 
 // ================================================
-// 11. CODE PROMOTIONNEL
+// 12. CODE PROMOTIONNEL
 // ================================================
 
 function appliquerPromo() {
@@ -604,7 +632,260 @@ function appliquerPromo() {
 }
 
 // ================================================
-// 12. VALIDATION DE LA COMMANDE
+// 13. AFFICHER LA CONFIRMATION DE COMMANDE
+// ================================================
+
+function afficherConfirmationCommande(commande) {
+
+    let ancienne = document.getElementById(
+        "confirmation-commande"
+    );
+
+    if (ancienne) {
+        ancienne.remove();
+    }
+
+    let articlesHTML = commande.articles.map(article => `
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            gap:12px;
+            padding:10px 0;
+            border-bottom:1px solid #eee;
+            text-align:left;
+        ">
+            <div>
+                <strong>${echapperHTML(article.nom)}</strong>
+                <div style="font-size:13px;color:#666;">
+                    Référence : ${echapperHTML(article.reference)}
+                </div>
+                <div style="font-size:13px;color:#666;">
+                    Quantité : ${article.qte}
+                </div>
+            </div>
+
+            <strong style="white-space:nowrap;">
+                ${(Number(article.prix) * Number(article.qte)).toLocaleString("fr-FR")} F
+            </strong>
+        </div>
+    `).join("");
+
+    let dateCommande = commande.date
+        ? new Date(commande.date)
+        : new Date();
+
+    let dateTexte = dateCommande.toLocaleString("fr-FR", {
+        dateStyle: "long",
+        timeStyle: "short"
+    });
+
+    let modal = document.createElement("div");
+
+    modal.id = "confirmation-commande";
+
+    modal.style.cssText = `
+        position:fixed;
+        inset:0;
+        z-index:200000;
+        background:rgba(0,0,0,0.65);
+        display:flex;
+        justify-content:center;
+        align-items:flex-start;
+        overflow-y:auto;
+        padding:20px 10px;
+        box-sizing:border-box;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            width:100%;
+            max-width:520px;
+            background:#fff;
+            border-radius:18px;
+            padding:25px;
+            box-sizing:border-box;
+            font-family:Arial,sans-serif;
+            color:#333;
+            margin:auto;
+            box-shadow:0 5px 25px rgba(0,0,0,0.2);
+        ">
+
+            <div style="text-align:center;margin-bottom:20px;">
+
+                <div style="
+                    width:65px;
+                    height:65px;
+                    border-radius:50%;
+                    background:#e8f8ee;
+                    color:#219653;
+                    font-size:38px;
+                    line-height:65px;
+                    margin:0 auto 12px;
+                ">
+                    ✓
+                </div>
+
+                <h2 style="
+                    color:#219653;
+                    margin:0 0 8px;
+                    font-size:24px;
+                ">
+                    COMMANDE VALIDÉE
+                </h2>
+
+                <p style="margin:0;color:#666;">
+                    Merci pour votre confiance !
+                </p>
+            </div>
+
+            <div style="
+                background:#fff3f8;
+                border:1px dashed #ff69b4;
+                border-radius:12px;
+                padding:15px;
+                text-align:center;
+                margin-bottom:20px;
+            ">
+                <div style="font-size:13px;color:#666;">
+                    VOTRE NUMÉRO DE COMMANDE
+                </div>
+
+                <strong style="
+                    display:block;
+                    color:#c13d7c;
+                    font-size:24px;
+                    margin-top:7px;
+                    word-break:break-all;
+                ">
+                    ${echapperHTML(commande.idCommande)}
+                </strong>
+
+                <p style="
+                    font-size:12px;
+                    color:#666;
+                    margin:8px 0 0;
+                ">
+                    Conservez cet identifiant pour suivre votre commande.
+                </p>
+            </div>
+
+            <h3 style="
+                font-size:16px;
+                border-bottom:1px solid #eee;
+                padding-bottom:8px;
+            ">
+                Informations du client
+            </h3>
+
+            <p><strong>Nom :</strong> ${echapperHTML(commande.nomClient)}</p>
+            <p><strong>Téléphone :</strong> ${echapperHTML(commande.telephone)}</p>
+            <p><strong>Lieu de livraison :</strong> ${echapperHTML(commande.adresse)}</p>
+
+            <h3 style="
+                font-size:16px;
+                border-bottom:1px solid #eee;
+                padding-bottom:8px;
+                margin-top:22px;
+            ">
+                Détail de la commande
+            </h3>
+
+            ${articlesHTML}
+
+            <div style="
+                margin-top:15px;
+                padding-top:12px;
+                border-top:2px solid #eee;
+            ">
+                <p style="
+                    display:flex;
+                    justify-content:space-between;
+                    gap:10px;
+                ">
+                    <strong>Mode de paiement :</strong>
+                    <span>${echapperHTML(commande.paiement)}</span>
+                </p>
+
+                <p style="
+                    display:flex;
+                    justify-content:space-between;
+                    gap:10px;
+                    font-size:19px;
+                    color:#c13d7c;
+                ">
+                    <strong>TOTAL :</strong>
+                    <strong>${Number(commande.total).toLocaleString("fr-FR")} F CFA</strong>
+                </p>
+            </div>
+
+            <p style="
+                font-size:12px;
+                color:#777;
+                text-align:center;
+                margin-top:15px;
+            ">
+                Date de commande : ${echapperHTML(dateTexte)}
+            </p>
+
+            <div style="
+                background:#f7f7f7;
+                padding:12px;
+                border-radius:8px;
+                font-size:13px;
+                text-align:center;
+                margin-top:15px;
+            ">
+                Faites une capture d'écran de cette confirmation
+                pour conserver les informations de votre commande.
+            </div>
+
+            <button
+                onclick="fermerConfirmationCommande()"
+                style="
+                    width:100%;
+                    margin-top:20px;
+                    padding:14px;
+                    background:#ff69b4;
+                    color:white;
+                    border:none;
+                    border-radius:9px;
+                    font-size:15px;
+                    font-weight:bold;
+                    cursor:pointer;
+                "
+            >
+                FERMER
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.body.style.overflow = "hidden";
+
+    window.scrollTo(0, 0);
+}
+
+// ================================================
+// 14. FERMER LA CONFIRMATION
+// ================================================
+
+function fermerConfirmationCommande() {
+
+    let modal = document.getElementById(
+        "confirmation-commande"
+    );
+
+    if (modal) {
+        modal.remove();
+    }
+
+    document.body.style.overflow = "";
+}
+
+// ================================================
+// 15. VALIDATION DE LA COMMANDE
 // ================================================
 
 async function payerCommande() {
@@ -622,7 +903,7 @@ async function payerCommande() {
         return;
     }
 
-    // Vérification des stocks
+    // Vérification des stocks connus par le navigateur
 
     for (let article of panier) {
 
@@ -718,21 +999,27 @@ async function payerCommande() {
 
         let idCmd = "ABL" + Date.now();
 
-        // Références commerciales réelles des produits
+        // Références commerciales réelles
+
         let numeroProduit = panier.map(p => {
-
-            let reference = String(p.reference).trim();
-
-            return reference + " x" + p.qte;
-
+            return String(p.reference).trim() + " x" + p.qte;
         }).join(", ");
 
-        // Désignations des produits et quantités
         let produitsTxt = panier.map(p =>
             p.nom + " x" + p.qte
         ).join(", ");
 
-        // Enregistrement dans Google Sheets uniquement
+        // Envoyer les identifiants et quantités au serveur.
+        // Le serveur vérifiera les stocks réels dans Google Sheets.
+
+        let articles = panier.map(p => ({
+            id: String(p.id),
+            reference: String(p.reference).trim(),
+            nom: p.nom,
+            prix: Number(p.prix),
+            qte: Number(p.qte)
+        }));
+
         const reponseCommande = await fetch(API, {
 
             method: "POST",
@@ -757,6 +1044,8 @@ async function payerCommande() {
 
                 produits: produitsTxt,
 
+                articles: articles,
+
                 total: total,
 
                 paiement: paiement,
@@ -778,18 +1067,31 @@ async function payerCommande() {
             );
         }
 
-        // Confirmation au client
+        // Préparer les informations de confirmation
 
-        if (messagePaiement) {
+        let commandeConfirmee = {
 
-            messagePaiement.textContent =
-                "Commande " + idCmd +
-                " enregistrée avec succès ! Merci pour votre confiance.";
+            idCommande: resultat.idCommande || idCmd,
 
-            messagePaiement.style.color = "green";
-        }
+            nomClient: resultat.nomClient || nom,
 
-        // Vider le panier uniquement après enregistrement réussi
+            telephone: resultat.telephone || tel,
+
+            adresse: resultat.adresse || commune,
+
+            paiement: resultat.paiement || paiement,
+
+            total: resultat.total ?? total,
+
+            date: resultat.date || new Date().toISOString(),
+
+            articles: Array.isArray(resultat.articles)
+                ? resultat.articles
+                : articles
+
+        };
+
+        // Vider le panier après confirmation du serveur
 
         panier = [];
 
@@ -801,12 +1103,24 @@ async function payerCommande() {
 
         afficherProduits();
 
+        // Fermer le panier
+
+        fermerPanier();
+
+        // Afficher le récapitulatif au client
+
+        afficherConfirmationCommande(commandeConfirmee);
+
         // Réinitialiser le formulaire
 
         champNom.value = "";
         champTel.value = "";
         champCommune.value = "";
         champConditions.checked = false;
+
+        // Recharger les stocks réellement enregistrés dans Google Sheets
+
+        await chargerProduits();
 
     } catch (erreur) {
 
@@ -838,7 +1152,7 @@ async function payerCommande() {
 }
 
 // ================================================
-// 13. LANCEMENT DU SITE
+// 16. LANCEMENT DU SITE
 // ================================================
 
 chargerProduits();
