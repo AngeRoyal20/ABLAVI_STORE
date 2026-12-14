@@ -8,6 +8,7 @@ const API =const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468
 
 const WHATSAPP = "2250101538258";
 
+
 let tousProduits = [];
 let produitsAffiches = [];
 let panier = [];
