@@ -6,6 +6,7 @@ let commandes = [];
 let historique = [];
 
 // ================================================
+
 // COMMUNICATION AVEC GOOGLE APPS SCRIPT
 // ================================================
 
