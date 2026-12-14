@@ -1,56 +1,463 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin - ABLAVI STORE</title>
-<style>
-body{font-family:Arial;background:#fff5f8;margin:0;padding:20px}
-h1{text-align:center;color:#ff5a8a}
-.onglet-btn{padding:10px 18px;border:none;border-radius:20px;cursor:pointer;background:#eee;margin:3px}
-.onglet-btn.actif{background:#ff5a8a;color:#fff}
-.onglet-cache{display:none}
-.admin-cache{display:none}
-.carte{background:#fff;border-radius:12px;padding:15px;margin:10px 0;box-shadow:0 2px 8px #0001}
-input{padding:12px;border:1px solid #ddd;border-radius:8px;width:100%;box-sizing:border-box}
-.btn-rose{background:#ff5a8a;color:#fff;border:none;padding:14px;border-radius:10px;width:100%;cursor:pointer;font-weight:bold}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#8d5274">
+  <title>Administration | ABLAVI STORE</title>
+  <link rel="stylesheet" href="admin.css">
 </head>
+
 <body>
-<div id="login" style="max-width:350px;margin:60px auto;text-align:center">
-  <h1>ADMIN ABLAVI STORE</h1>
-  <input type="password" id="mdp" placeholder="Mot de passe">
-  <button class="btn-rose" onclick="verifierMdp()" style="margin-top:10px">Entrer</button>
-</div>
 
-<div id="admin" class="admin-cache">
-  <h1>👩‍💼 ADMIN ABLAVI STORE</h1>
-  <p style="text-align:center"><a href="index.html">← Retour à la boutique</a></p>
-  <div style="text-align:center">
-    <button class="onglet-btn actif" onclick="montrerOnglet('dashboard',this)">📊 Tableau</button>
-    <button class="onglet-btn" onclick="montrerOnglet('commandes',this)">🛍️ Commandes (<span id="nb-commandes">0</span>)</button>
-    <button class="onglet-btn" onclick="montrerOnglet('promos',this)">🎁 Promos</button>
+  <!-- CONNEXION -->
+  <section id="login" class="login-box">
+    <div class="login-icon">✦</div>
+    <p class="sur-titre">ESPACE PRIVÉ</p>
+    <h1>ABLAVI STORE</h1>
+    <p class="login-description">Connecte-toi pour gérer ta boutique.</p>
+
+    <label for="mdp">Mot de passe administrateur</label>
+    <input
+      type="password"
+      id="mdp"
+      class="input-mdp"
+      placeholder="Saisir le mot de passe"
+      autocomplete="current-password"
+    >
+
+    <button onclick="verifierMdp()" class="btn-entrer">
+      Se connecter
+    </button>
+
+    <p class="login-footer">Administration sécurisée</p>
+  </section>
+
+
+  <!-- ESPACE ADMINISTRATEUR -->
+  <div id="admin" class="admin-cache">
+
+    <!-- EN-TÊTE -->
+    <header class="top">
+      <div class="brand">
+        <div class="brand-icon">A</div>
+        <div>
+          <h1>ABLAVI STORE</h1>
+          <p>Administration de la boutique</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <a href="index.html" class="lien-retour">
+          ↗ Voir la boutique
+        </a>
+
+        <button onclick="deconnexion()" class="btn-deconnexion">
+          Déconnexion
+        </button>
+      </div>
+    </header>
+
+
+    <!-- NAVIGATION -->
+    <nav class="navigation">
+
+      <button class="onglet onglet-btn actif"
+        onclick="montrerOnglet('dashboard', this)">
+        <span>▦</span> Tableau de bord
+      </button>
+
+      <button class="onglet onglet-btn"
+        onclick="montrerOnglet('stock', this)">
+        <span>▣</span> Stock
+      </button>
+
+      <button class="onglet onglet-btn"
+        onclick="montrerOnglet('commandes', this)">
+        <span>🛍</span> Commandes
+        (<span id="nb-commandes">0</span>)
+      </button>
+
+      <button class="onglet onglet-btn"
+        onclick="montrerOnglet('historique', this)">
+        <span>📚</span> Historique
+        (<span id="nb-historique">0</span>)
+      </button>
+
+      <button class="onglet onglet-btn"
+        onclick="montrerOnglet('ajout', this)">
+        <span>＋</span> Ajouter un produit
+      </button>
+
+      <button class="onglet onglet-btn"
+        onclick="montrerOnglet('promos', this)">
+        <span>◇</span> Promotions
+      </button>
+
+    </nav>
+
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="contenu">
+
+      <!-- TABLEAU DE BORD -->
+      <section id="onglet-dashboard" class="section-admin">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">VUE D'ENSEMBLE</p>
+            <h2>Tableau de bord</h2>
+            <p>Voici les statistiques de ta boutique.</p>
+          </div>
+
+          <div class="date-badge">ABLAVI STORE ✦</div>
+        </div>
+
+        <div class="dash">
+
+          <div class="box box-ventes">
+            <div class="box-icon">💰</div>
+            <span>Total des ventes</span>
+            <b id="dash-ventes">0 F</b>
+          </div>
+
+          <div class="box box-commandes">
+            <div class="box-icon">🛍️</div>
+            <span>Commandes en cours</span>
+            <b id="dash-commandes">0</b>
+          </div>
+
+          <div class="box box-produits">
+            <div class="box-icon">📦</div>
+            <span>Produits en boutique</span>
+            <b id="dash-produits">0</b>
+          </div>
+
+          <div class="box box-epuises">
+            <div class="box-icon">⚠️</div>
+            <span>Produits épuisés</span>
+            <b id="dash-epuises" class="rouge">0</b>
+          </div>
+
+        </div>
+
+        <div class="dashboard-grid">
+
+          <!-- PRODUIT LE PLUS VENDU -->
+          <div class="form-box">
+            <div class="bloc-titre">
+              <div>
+                <p class="sur-titre">PERFORMANCES</p>
+                <h3>🏆 Produit le plus vendu</h3>
+              </div>
+            </div>
+
+            <div id="top-produit" class="zone-vide">
+              Calcul des ventes...
+            </div>
+          </div>
+
+          <!-- DERNIÈRES COMMANDES -->
+          <div class="form-box">
+            <div class="bloc-titre">
+              <div>
+                <p class="sur-titre">ACTIVITÉ RÉCENTE</p>
+                <h3>📋 Dernières commandes</h3>
+              </div>
+            </div>
+
+            <div id="dernieres-commandes">
+              Aucune commande
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+
+      <!-- GESTION DU STOCK -->
+      <section id="onglet-stock" class="section-admin onglet-cache">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">INVENTAIRE</p>
+            <h2>Gestion du stock</h2>
+            <p>Consulte et gère les quantités disponibles.</p>
+          </div>
+
+          <div class="section-icon">📦</div>
+        </div>
+
+        <div class="form-box">
+          <div id="liste-admin">
+            Chargement des produits...
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- COMMANDES -->
+      <section id="onglet-commandes" class="section-admin onglet-cache">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">VENTES</p>
+            <h2>Gestion des commandes</h2>
+            <p>Consulte les commandes reçues par ta boutique.</p>
+          </div>
+
+          <div class="section-icon">🛍️</div>
+        </div>
+
+        <div class="form-box">
+
+          <div class="bloc-titre">
+            <h3>Liste des commandes</h3>
+
+            <span class="compteur" id="nb-commandes-section">
+              0 commande
+            </span>
+          </div>
+
+          <div id="liste-commandes">
+            Chargement des commandes...
+          </div>
+
+        </div>
+      </section>
+
+
+      <!-- HISTORIQUE DES COMMANDES LIVRÉES -->
+      <section id="onglet-historique" class="section-admin onglet-cache">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">ARCHIVES DES VENTES</p>
+            <h2>Historique des commandes</h2>
+            <p>Retrouve toutes les commandes livrées par ta boutique.</p>
+          </div>
+
+          <div class="section-icon">📚</div>
+        </div>
+
+        <div class="form-box">
+
+          <div class="bloc-titre">
+            <h3>Commandes livrées</h3>
+
+            <span class="compteur" id="nb-historique-section">
+              0 commande livrée
+            </span>
+          </div>
+
+          <div id="liste-historique">
+            Chargement de l'historique...
+          </div>
+
+        </div>
+      </section>
+
+
+      <!-- AJOUT DE PRODUITS -->
+      <section id="onglet-ajout" class="section-admin onglet-cache">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">CATALOGUE</p>
+            <h2>Ajouter un produit</h2>
+            <p>Enrichis le catalogue de ta boutique.</p>
+          </div>
+
+          <div class="section-icon">＋</div>
+        </div>
+
+        <div class="form-box">
+
+          <h3>Informations du produit</h3>
+
+          <div class="form-grid">
+
+            <!-- NOM -->
+            <div class="champ">
+              <label for="new-nom">Nom du produit</label>
+              <input
+                type="text"
+                id="new-nom"
+                placeholder="Ex : Gloss Rose Pailleté"
+                required
+              >
+            </div>
+
+            <!-- PRIX -->
+            <div class="champ">
+              <label for="new-prix">Prix actuel (F CFA)</label>
+              <input
+                type="number"
+                id="new-prix"
+                placeholder="Ex : 3000"
+                min="1"
+                required
+              >
+            </div>
+
+            <!-- ANCIEN PRIX -->
+            <div class="champ">
+              <label for="new-ancien-prix">Ancien prix (F CFA)</label>
+              <input
+                type="number"
+                id="new-ancien-prix"
+                placeholder="Ex : 4000"
+                min="0"
+              >
+              <small>Laisser vide si le produit n'est pas en promotion.</small>
+            </div>
+
+            <!-- CATÉGORIE -->
+            <div class="champ">
+              <label for="new-cat">Catégorie</label>
+
+              <select id="new-cat">
+                <option value="gloss">Gloss</option>
+                <option value="chouchou">Chouchou</option>
+                <option value="fleur">Fleur Cheveux</option>
+                <option value="sac">Sacs</option>
+                <option value="bracelet">Bracelets</option>
+                <option value="autre">Autres</option>
+              </select>
+            </div>
+
+            <!-- STOCK -->
+            <div class="champ">
+              <label for="new-stock">Quantité en stock</label>
+              <input
+                type="number"
+                id="new-stock"
+                placeholder="Ex : 10"
+                value="10"
+                min="0"
+                required
+              >
+            </div>
+
+            <!-- IMAGE -->
+            <div class="champ champ-large">
+              <label for="new-image">Lien de la photo</label>
+              <input
+                type="url"
+                id="new-image"
+                placeholder="https://..."
+              >
+              <small>Tu peux laisser ce champ vide.</small>
+            </div>
+
+            <!-- DESCRIPTION -->
+            <div class="champ champ-large">
+              <label for="new-description">Description du produit</label>
+              <textarea
+                id="new-description"
+                rows="4"
+                placeholder="Décris les caractéristiques du produit..."
+              ></textarea>
+            </div>
+
+          </div>
+
+          <button onclick="ajouterProduit()" class="btn-ajouter-produit">
+            ＋ Ajouter le produit
+          </button>
+
+        </div>
+
+        <!-- LISTE DES PRODUITS AJOUTÉS -->
+        <div class="form-box">
+          <h3>Mes produits ajoutés</h3>
+          <div id="liste-mes-produits">
+            Chargement des produits...
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- PROMOTIONS -->
+      <section id="onglet-promos" class="section-admin onglet-cache">
+
+        <div class="titre-section">
+          <div>
+            <p class="sur-titre">FIDÉLISATION</p>
+            <h2>Codes promotionnels</h2>
+            <p>Propose des réductions à tes clientes.</p>
+          </div>
+
+          <div class="section-icon">🎁</div>
+        </div>
+
+        <div class="form-box">
+
+          <h3>Créer une promotion</h3>
+
+          <div class="form-grid">
+
+            <div class="champ">
+              <label for="promo-code">Code promotionnel</label>
+              <input
+                type="text"
+                id="promo-code"
+                placeholder="Ex : ABLAVI10"
+              >
+            </div>
+
+            <div class="champ">
+              <label for="promo-type">Type de réduction</label>
+
+              <select id="promo-type">
+                <option value="pourcent">Pourcentage (%)</option>
+                <option value="montant">Montant fixe (F CFA)</option>
+              </select>
+            </div>
+
+            <div class="champ champ-large">
+              <label for="promo-valeur">Valeur de la réduction</label>
+              <input
+                type="number"
+                id="promo-valeur"
+                placeholder="Ex : 10 ou 1000"
+                min="1"
+              >
+            </div>
+
+          </div>
+
+          <button onclick="creerPromo()" class="btn-creer-promo">
+            ✦ Créer le code promotionnel
+          </button>
+
+        </div>
+
+        <div class="form-box">
+          <h3>Promotions disponibles</h3>
+
+          <div id="liste-promos">
+            Aucune promotion
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+
+    <!-- PIED DE PAGE -->
+    <footer class="footer-admin">
+      <p>ABLAVI STORE · Espace d'administration</p>
+      <span>Gestion de ta boutique en toute simplicité ✦</span>
+    </footer>
+
   </div>
 
-  <div id="onglet-dashboard">
-    <div class="carte"><b>Total ventes :</b> <span id="dash-ventes">0 F</span></div>
-    <div class="carte"><b>Commandes :</b> <span id="dash-commandes">0</span></div>
-    <div class="carte"><b>Produits en boutique :</b> <span id="dash-produits">0</span></div>
-    <div class="carte"><b>Produits épuisés :</b> <span id="dash-epuises">0</span></div>
-    <div class="carte"><b>Dernières commandes :</b><div id="dernieres-commandes">Aucune commande</div></div>
-    <div class="carte" style="background:#fff3cd">💡 <b>Pour restocker ou ajouter un produit :</b><br>Ouvre ton Google Sheet > onglet Produits > change le Stock ou ajoute une ligne. Le site se met à jour tout seul.</div>
-  </div>
+  <script src="admin.js"></script>
 
-  <div id="onglet-commandes" class="onglet-cache">
-    <h2>🛍️ Commandes</h2>
-    <div id="liste-commandes">Chargement...</div>
-  </div>
-
-  <div id="onglet-promos" class="onglet-cache">
-    <h2>🎁 Promos</h2>
-    <div id="liste-promos"></div>
-  </div>
-</div>
-<script src="admin.js"></script>
 </body>
 </html>
