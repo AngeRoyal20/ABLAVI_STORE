@@ -7,6 +7,7 @@
 const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPY-DH1yDKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
 
 let tousProduits = [];
+
 let produitsAffiches = [];
 let panier = [];
 let promoAppliquee = 0;
