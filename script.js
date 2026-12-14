@@ -4,11 +4,7 @@
 // Connexion Google Sheets
 // ================================================
 
-const API =const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
-
-const WHATSAPP = "2250101538258";
-
-
+const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
 let tousProduits = [];
 let produitsAffiches = [];
 let panier = [];
@@ -18,10 +14,10 @@ let commandeEnCours = false;
 
 const PRODUITS_SECOURS = [];
 
-console.log("ABLAVI STORE : nouveau script.js chargé");
+console.log("ABLAVI STORE : script.js chargé");
 
 // ================================================
-// 1. CHARGEMENT DES PRODUITS DE GOOGLE SHEETS
+// 1. CHARGEMENT DES PRODUITS
 // ================================================
 
 async function chargerProduits() {
@@ -44,9 +40,8 @@ async function chargerProduits() {
 
         const data = await reponse.json();
 
-        console.log("Données reçues de Google Sheets :", data);
+        console.log("Données reçues :", data);
 
-        // Vérifier que les produits sont bien un tableau
         let listeProduits = Array.isArray(data)
             ? data
             : data && Array.isArray(data.produits)
@@ -54,13 +49,21 @@ async function chargerProduits() {
                 : null;
 
         if (listeProduits === null) {
-            throw new Error("Le format des produits reçu est incorrect.");
+            throw new Error("Format des produits incorrect.");
         }
 
-        // Normalisation des produits
         tousProduits = listeProduits.map(p => ({
 
             id: p.id,
+
+            // Référence commerciale réelle
+            reference: String(
+                p.reference ||
+                p["numero produit"] ||
+                p.numeroProduit ||
+                ""
+            ).trim(),
+
             nom: p.nom || "",
             prix: Number(p.prix) || 0,
             ancienPrix: Number(p.ancienPrix) || 0,
@@ -73,13 +76,13 @@ async function chargerProduits() {
 
         produitsAffiches = tousProduits;
 
-        console.log("Nombre de produits chargés :", tousProduits.length);
+        console.log("Produits chargés :", tousProduits);
 
         afficherProduits();
 
     } catch (erreur) {
 
-        console.error("ERREUR DE CHARGEMENT DES PRODUITS :", erreur);
+        console.error("Erreur de chargement :", erreur);
 
         tousProduits = PRODUITS_SECOURS;
         produitsAffiches = tousProduits;
@@ -119,6 +122,17 @@ function afficherProduits() {
     zone.innerHTML = produitsAffiches.map(p => {
 
         let qte = quantites[p.id] || 0;
+
+        let produitPanier = panier.find(
+            x => String(x.id) === String(p.id)
+        );
+
+        let dejaDansPanier = produitPanier ? produitPanier.qte : 0;
+
+        let stockRestant = Math.max(
+            0,
+            Number(p.stock) - dejaDansPanier
+        );
 
         return `
         <div class="carte-produit" style="
@@ -169,9 +183,11 @@ function afficherProduits() {
                 width:100%;
                 margin:5px 0;
                 font-size:12px;
-                color:${p.stock > 0 ? 'green' : 'red'};
+                color:${stockRestant > 0 ? 'green' : 'red'};
             ">
-                ${p.stock > 0 ? 'En stock : ' + p.stock : 'Rupture'}
+                ${stockRestant > 0
+                    ? 'Disponible : ' + stockRestant
+                    : 'Rupture'}
             </p>
 
             <div style="
@@ -207,12 +223,13 @@ function afficherProduits() {
                 </span>
 
                 <button onclick="changerQte('${p.id}', 1)"
+                    ${qte >= stockRestant ? 'disabled' : ''}
                     style="
                         width:35px;
                         height:35px;
                         border-radius:50%;
                         border:none;
-                        background:#ff69b4;
+                        background:${qte >= stockRestant ? '#ccc' : '#ff69b4'};
                         color:#fff;
                         font-size:20px;
                         font-weight:bold;
@@ -225,11 +242,11 @@ function afficherProduits() {
 
             <button
                 onclick="ajouterPanier('${p.id}')"
-                ${p.stock <= 0 ? 'disabled' : ''}
+                ${stockRestant <= 0 || qte <= 0 ? 'disabled' : ''}
                 style="
                     width:100%;
                     padding:12px;
-                    background:#ff69b4;
+                    background:${stockRestant <= 0 || qte <= 0 ? '#ccc' : '#ff69b4'};
                     color:#fff;
                     border:none;
                     border-radius:8px;
@@ -252,21 +269,50 @@ function afficherProduits() {
 
 function changerQte(id, delta) {
 
+    let produit = tousProduits.find(
+        p => String(p.id) === String(id)
+    );
+
+    if (!produit) return;
+
+    let stockDisponible = Math.max(
+        0,
+        Number(produit.stock) || 0
+    );
+
+    let produitPanier = panier.find(
+        p => String(p.id) === String(id)
+    );
+
+    let dejaDansPanier = produitPanier
+        ? produitPanier.qte
+        : 0;
+
     let actuelle = quantites[id] || 0;
+
+    let maximum = Math.max(
+        0,
+        stockDisponible - dejaDansPanier
+    );
 
     let nouvelle = actuelle + delta;
 
     if (nouvelle < 0) nouvelle = 0;
 
-    if (nouvelle > 99) nouvelle = 99;
+    if (nouvelle > maximum) {
+
+        nouvelle = maximum;
+
+        alert(
+            "Stock insuffisant ! Il ne reste que " +
+            maximum +
+            " article(s) disponible(s)."
+        );
+    }
 
     quantites[id] = nouvelle;
 
-    let span = document.getElementById("qte-" + id);
-
-    if (span) {
-        span.textContent = nouvelle;
-    }
+    afficherProduits();
 }
 
 // ================================================
@@ -303,11 +349,9 @@ function rechercher() {
     let mot = champ.value.toLowerCase();
 
     produitsAffiches = tousProduits.filter(p =>
-
         (p.nom + " " + (p.description || ""))
             .toLowerCase()
             .includes(mot)
-
     );
 
     afficherProduits();
@@ -319,29 +363,52 @@ function rechercher() {
 
 function ajouterPanier(id) {
 
-    let p = tousProduits.find(x => String(x.id) == String(id));
+    let p = tousProduits.find(
+        x => String(x.id) === String(id)
+    );
 
     if (!p) return;
 
     let qteChoisie = quantites[id] || 0;
 
-    if (qteChoisie === 0) {
-
+    if (qteChoisie <= 0) {
         alert("Choisis d'abord la quantité avec +");
+        return;
+    }
+
+    let exist = panier.find(
+        x => String(x.id) === String(id)
+    );
+
+    let dejaDansPanier = exist ? exist.qte : 0;
+
+    let stockDisponible = Math.max(
+        0,
+        Number(p.stock) || 0
+    );
+
+    if (dejaDansPanier + qteChoisie > stockDisponible) {
+
+        alert(
+            "Stock insuffisant ! Disponible : " +
+            Math.max(0, stockDisponible - dejaDansPanier) +
+            " article(s)."
+        );
+
+        quantites[id] = 0;
+
+        afficherProduits();
 
         return;
     }
 
-    let exist = panier.find(x => String(x.id) == String(id));
-
     if (exist) {
-
         exist.qte += qteChoisie;
-
     } else {
-
-        panier.push({ ...p, qte: qteChoisie });
-
+        panier.push({
+            ...p,
+            qte: qteChoisie
+        });
     }
 
     quantites[id] = 0;
@@ -360,7 +427,10 @@ function mettreAJourPanier() {
     let elNb = document.getElementById("nb-panier");
 
     if (elNb) {
-        elNb.textContent = panier.reduce((a, b) => a + b.qte, 0);
+        elNb.textContent = panier.reduce(
+            (a, b) => a + b.qte,
+            0
+        );
     }
 
     let sousTotal = panier.reduce(
@@ -368,7 +438,6 @@ function mettreAJourPanier() {
         0
     );
 
-    // Pas de frais de livraison dans le calcul actuel
     let livraison = 0;
 
     let reduction = promoAppliquee
@@ -423,6 +492,8 @@ function retirerPanier(i) {
     panier.splice(i, 1);
 
     mettreAJourPanier();
+
+    afficherProduits();
 }
 
 // ================================================
@@ -504,11 +575,13 @@ function fermerConditions() {
 
 function appliquerPromo() {
 
-    let code = document.getElementById("code-promo").value
-        .trim()
-        .toUpperCase();
+    let champCode = document.getElementById("code-promo");
 
     let msg = document.getElementById("message-promo");
+
+    if (!champCode || !msg) return;
+
+    let code = champCode.value.trim().toUpperCase();
 
     if (code === "ABLAVI10") {
 
@@ -531,45 +604,97 @@ function appliquerPromo() {
 }
 
 // ================================================
-// 12. PASSER UNE COMMANDE
+// 12. VALIDATION DE LA COMMANDE
 // ================================================
 
 async function payerCommande() {
 
     if (commandeEnCours) return;
 
+    let messagePaiement = document.getElementById("message-paiement");
+
     if (panier.length === 0) {
 
-        document.getElementById("message-paiement").textContent =
-            "Ton panier est vide";
+        if (messagePaiement) {
+            messagePaiement.textContent = "Ton panier est vide.";
+        }
 
         return;
     }
 
-    let nom = document.getElementById("client-nom").value.trim();
+    // Vérification des stocks
 
-    let tel = document.getElementById("client-whatsapp").value.trim();
+    for (let article of panier) {
 
-    let commune = document.getElementById("client-commune").value.trim();
+        let produitActuel = tousProduits.find(
+            p => String(p.id) === String(article.id)
+        );
+
+        if (!produitActuel || article.qte > Number(produitActuel.stock)) {
+
+            alert(
+                "Stock insuffisant pour : " +
+                article.nom +
+                ". Modifie ton panier."
+            );
+
+            return;
+        }
+    }
+
+    // Vérification des références commerciales
+
+    for (let article of panier) {
+
+        if (!String(article.reference || "").trim()) {
+
+            alert(
+                "La référence commerciale du produit \"" +
+                article.nom +
+                "\" est manquante dans Google Sheets. " +
+                "La commande ne peut pas être enregistrée."
+            );
+
+            return;
+        }
+    }
+
+    let champNom = document.getElementById("client-nom");
+    let champTel = document.getElementById("client-whatsapp");
+    let champCommune = document.getElementById("client-commune");
+    let champConditions = document.getElementById("accepter-conditions");
+
+    if (!champNom || !champTel || !champCommune || !champConditions) {
+
+        alert("Certains champs du formulaire sont introuvables.");
+
+        return;
+    }
+
+    let nom = champNom.value.trim();
+    let tel = champTel.value.trim();
+    let commune = champCommune.value.trim();
 
     let paiement = document.querySelector(
         'input[name="paiement"]:checked'
     )?.value || "Orange Money";
 
-    let accepte = document.getElementById("accepter-conditions").checked;
-
     if (!nom || !tel || !commune) {
 
-        document.getElementById("message-paiement").textContent =
-            "Remplis nom, WhatsApp et commune";
+        if (messagePaiement) {
+            messagePaiement.textContent =
+                "Remplis ton nom, ton numéro et ta commune.";
+        }
 
         return;
     }
 
-    if (!accepte) {
+    if (!champConditions.checked) {
 
-        document.getElementById("message-paiement").textContent =
-            "Coche les conditions";
+        if (messagePaiement) {
+            messagePaiement.textContent =
+                "Tu dois accepter les conditions.";
+        }
 
         return;
     }
@@ -581,25 +706,34 @@ async function payerCommande() {
     );
 
     if (btnPayer) {
-
         btnPayer.disabled = true;
-
-        btnPayer.textContent = "Envoi en cours...";
+        btnPayer.textContent = "ENREGISTREMENT...";
     }
-
-    let total = Number(
-        document.getElementById("total-panier").textContent
-    ) || 0;
-
-    let idCmd = "ABL" + Date.now();
-
-    let produitsTxt = panier.map(p =>
-        p.nom + " x" + p.qte
-    ).join(", ");
 
     try {
 
-        await fetch(API, {
+        let total = Number(
+            document.getElementById("total-panier")?.textContent
+        ) || 0;
+
+        let idCmd = "ABL" + Date.now();
+
+        // Références commerciales réelles des produits
+        let numeroProduit = panier.map(p => {
+
+            let reference = String(p.reference).trim();
+
+            return reference + " x" + p.qte;
+
+        }).join(", ");
+
+        // Désignations des produits et quantités
+        let produitsTxt = panier.map(p =>
+            p.nom + " x" + p.qte
+        ).join(", ");
+
+        // Enregistrement dans Google Sheets uniquement
+        const reponseCommande = await fetch(API, {
 
             method: "POST",
 
@@ -610,49 +744,87 @@ async function payerCommande() {
             body: JSON.stringify({
 
                 type: "commande",
+
                 idCommande: idCmd,
+
                 nomClient: nom,
+
+                numeroClient: tel,
+
                 telephone: tel,
+
+                numeroProduit: numeroProduit,
+
                 produits: produitsTxt,
+
                 total: total,
+
                 paiement: paiement,
+
                 adresse: commune
 
             })
 
         });
 
-    } catch (e) {
+        const resultat = await reponseCommande.json();
 
-        console.error("Erreur d'enregistrement de la commande :", e);
+        console.log("Réponse Google Sheets :", resultat);
 
-    }
+        if (!reponseCommande.ok || !resultat.ok) {
 
-    let msg =
-        `Bonjour ABLAVI STORE! Je veux commander:%0A%0A` +
-        `Commande ${idCmd}%0A` +
-        `${produitsTxt}%0A%0A` +
-        `Nom: ${nom}%0A` +
-        `Tel: ${tel}%0A` +
-        `Commune: ${commune}%0A` +
-        `Paiement: ${paiement}%0A` +
-        `Total: ${total} F CFA`;
+            throw new Error(
+                resultat.error || "L'enregistrement a échoué."
+            );
+        }
 
-    window.open(
-        `https://wa.me/${WHATSAPP}?text=${msg}`,
-        "_blank"
-    );
+        // Confirmation au client
 
-    document.getElementById("message-paiement").textContent =
-        "Commande enregistrée ! Envoie le reçu sur WhatsApp.";
+        if (messagePaiement) {
 
-    panier = [];
+            messagePaiement.textContent =
+                "Commande " + idCmd +
+                " enregistrée avec succès ! Merci pour votre confiance.";
 
-    promoAppliquee = 0;
+            messagePaiement.style.color = "green";
+        }
 
-    mettreAJourPanier();
+        // Vider le panier uniquement après enregistrement réussi
 
-    setTimeout(() => {
+        panier = [];
+
+        promoAppliquee = 0;
+
+        quantites = {};
+
+        mettreAJourPanier();
+
+        afficherProduits();
+
+        // Réinitialiser le formulaire
+
+        champNom.value = "";
+        champTel.value = "";
+        champCommune.value = "";
+        champConditions.checked = false;
+
+    } catch (erreur) {
+
+        console.error("Erreur d'enregistrement :", erreur);
+
+        if (messagePaiement) {
+
+            messagePaiement.textContent =
+                "La commande n'a pas été enregistrée. Réessaie.";
+
+            messagePaiement.style.color = "red";
+        }
+
+        alert(
+            "Erreur : " + erreur.message
+        );
+
+    } finally {
 
         commandeEnCours = false;
 
@@ -660,12 +832,9 @@ async function payerCommande() {
 
             btnPayer.disabled = false;
 
-            btnPayer.textContent =
-                "ENVOYEZ + LE REÇU DU DEPOT";
-
+            btnPayer.textContent = "VALIDER LA COMMANDE";
         }
-
-    }, 3000);
+    }
 }
 
 // ================================================
