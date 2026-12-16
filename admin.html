@@ -418,7 +418,7 @@
               </select>
             </div>
 
-            <div class="champ champ-large">
+            <div class="champ">
               <label for="promo-valeur">Valeur de la réduction</label>
               <input
                 type="number"
@@ -426,6 +426,19 @@
                 placeholder="Ex : 10 ou 1000"
                 min="1"
               >
+            </div>
+
+            <!-- DATE D'EXPIRATION -->
+            <div class="champ">
+              <label for="promo-expiration">Date d'expiration</label>
+              <input
+                type="date"
+                id="promo-expiration"
+                required
+              >
+              <small>
+                Dernier jour de validité du code promotionnel.
+              </small>
             </div>
 
           </div>
