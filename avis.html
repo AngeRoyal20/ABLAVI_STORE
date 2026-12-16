@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
   <header>
     <div class="logo">ABLAVI<span>STORE</span></div>
     <nav>
@@ -21,6 +23,7 @@
   </header>
 
   <main class="page-apropos">
+
     <div class="titre-page">
       <h1>Avis de Nos Clientes</h1>
       <p>Ce que nos clientes disent vraiment de ABLAVI STORE. Merci pour votre confiance ❤️</p>
@@ -28,61 +31,134 @@
 
     <!-- NOTE GLOBALE -->
     <section class="bloc" style="text-align:center;">
-      <h2 style="display:block; text-align:center; border-bottom:none;">⭐ 4.9 / 5</h2>
-      <p style="text-align:center; font-size:18px;"><strong>Basé sur 120 avis de clientes</strong></p>
-      <p style="text-align:center;">⭐⭐⭐⭐⭐ 95% de nos clientes sont satisfaites</p>
-      <p style="text-align:center;">97% recommandent ABLAVI STORE à leurs amies</p>
+      <h2 id="note-globale" style="display:block; text-align:center; border-bottom:none;">
+        ⭐ 0 / 5
+      </h2>
+
+      <p id="nombre-avis" style="text-align:center; font-size:18px;">
+        <strong>Chargement des avis...</strong>
+      </p>
+
+      <p id="satisfaction-avis" style="text-align:center;">
+        Les avis de nos clientes seront affichés ici.
+      </p>
     </section>
 
     <!-- LAISSER UN AVIS -->
     <section class="bloc">
+
       <h2>Laisse Nous Ton Témoignage</h2>
-      <p>Ton avis aide les autres femmes à nous faire confiance. Merci d'avance !</p>
+
+      <p>
+        Ton avis aide les autres femmes à nous faire confiance.
+        Merci d'avance !
+      </p>
+
       <br>
-      <label>Ton nom :</label>
-      <input type="text" id="avis-nom" placeholder="Ex : Awa de San Pedro" class="input-panier">
-      <label>Ce que tu as acheté :</label>
-      <input type="text" id="avis-produit" placeholder="Ex : Gloss Rose Brillant" class="input-panier">
-      <label>Ta note :</label>
+
+      <label for="avis-nom">Ton nom :</label>
+
+      <input
+        type="text"
+        id="avis-nom"
+        placeholder="Ex : Awa de San Pedro"
+        class="input-panier"
+        maxlength="80"
+      >
+
+      <label for="avis-produit">Ce que tu as acheté :</label>
+
+      <input
+        type="text"
+        id="avis-produit"
+        placeholder="Ex : Gloss Rose Brillant"
+        class="input-panier"
+        maxlength="100"
+      >
+
+      <label for="avis-note">Ta note :</label>
+
       <br>
+
       <select id="avis-note" class="input-panier">
-        <option value="⭐⭐⭐⭐⭐ (5/5)">⭐⭐⭐⭐⭐ (5/5) - Excellent</option>
-        <option value="⭐⭐⭐⭐ (4/5)">⭐⭐⭐⭐ (4/5) - Très bien</option>
-        <option value="⭐⭐⭐ (3/5)">⭐⭐⭐ (3/5) - Bien</option>
-        <option value="⭐⭐ (2/5)">⭐⭐ (2/5) - Moyen</option>
-        <option value="⭐ (1/5)">⭐ (1/5) - Pas bien</option>
+        <option value="5">⭐⭐⭐⭐⭐ (5/5) - Excellent</option>
+        <option value="4">⭐⭐⭐⭐ (4/5) - Très bien</option>
+        <option value="3">⭐⭐⭐ (3/5) - Bien</option>
+        <option value="2">⭐⭐ (2/5) - Moyen</option>
+        <option value="1">⭐ (1/5) - Pas bien</option>
       </select>
-      <label>Ton message :</label>
-      <textarea id="avis-message" placeholder="Raconte nous ton expérience... Ex : J'ai commandé un gloss, livraison rapide, produit très beau..." class="input-panier" rows="4" style="resize:vertical;"></textarea>
-      <button onclick="envoyerAvis()" class="btn-rose" style="border:none; cursor:pointer; width:100%;">Envoyer mon avis ✅</button>
-      <p id="message-avis" style="margin-top:10px; text-align:center; font-weight:bold;"></p>
+
+      <label for="avis-message">Ton message :</label>
+
+      <textarea
+        id="avis-message"
+        placeholder="Raconte-nous ton expérience..."
+        class="input-panier"
+        rows="4"
+        maxlength="1000"
+        style="resize:vertical;"
+      ></textarea>
+
+      <button
+        type="button"
+        id="bouton-avis"
+        onclick="envoyerAvis()"
+        class="btn-rose"
+        style="border:none; cursor:pointer; width:100%;"
+      >
+        Envoyer mon avis ✅
+      </button>
+
+      <p
+        id="message-avis"
+        style="margin-top:10px; text-align:center; font-weight:bold; overflow-wrap:anywhere;"
+      ></p>
+
     </section>
 
     <!-- LISTE DES AVIS -->
     <section class="bloc">
+
       <h2>Ce Qu'Elles Disent</h2>
-      <div id="liste-avis"></div>
+
+      <div id="liste-avis">
+        <p style="text-align:center;">Chargement des avis...</p>
+      </div>
+
     </section>
 
     <!-- POURQUOI ELLES NOUS AIMENT -->
     <section class="bloc">
+
       <h2>Pourquoi Elles Nous Aiment ?</h2>
+
       <ul class="liste-simple">
         <li>✅ Produits conformes aux photos</li>
-        <li>✅ Livraison rapide à San Pedro</li>
+        <li>✅ Service disponible pour vous accompagner</li>
         <li>✅ Vendeuse gentille et disponible sur WhatsApp</li>
         <li>✅ Prix abordables pour toutes</li>
       </ul>
-      <a href="index.html" class="btn-rose">🛍️ Commander comme elles</a>
+
+      <a href="index.html" class="btn-rose">
+        🛍️ Commander comme elles
+      </a>
+
     </section>
+
   </main>
 
   <footer class="footer-ablavi">
+
     <div class="footer-annuaire">
       <h3 class="titre-annuaire">ANNUAIRE DES MARQUES</h3>
-      <p><strong>FASHION :</strong> <span>Gloss | Chouchou | Fleur Cheveux | Sacs | Bracelets</span></p>
+      <p>
+        <strong>FASHION :</strong>
+        <span>Gloss | Chouchou | Fleur Cheveux | Sacs | Bracelets</span>
+      </p>
     </div>
+
     <div class="footer-colonnes">
+
       <div class="footer-col">
         <h4>CATÉGORIES POPULAIRES</h4>
         <a href="index.html">Gloss</a>
@@ -91,6 +167,7 @@
         <a href="index.html">Sacs</a>
         <a href="index.html">Bracelets</a>
       </div>
+
       <div class="footer-col">
         <h4>NOTRE ENTREPRISE</h4>
         <a href="apropos.html">Qui Sommes Nous ?</a>
@@ -98,6 +175,7 @@
         <a href="aide.html">Aide & FAQ</a>
         <a href="suivi.html">Suivi Commande</a>
       </div>
+
       <div class="footer-col">
         <h4>SERVICES</h4>
         <a href="#">Livraison Rapide</a>
@@ -105,61 +183,429 @@
         <a href="#">Service Client Disponible 24h/24</a>
         <a href="#">Retour Facile sous 24h</a>
       </div>
+
       <div class="footer-col">
         <h4>CONTACT</h4>
-        <p>📍 (+225) San Pedro - Cité,<br>Près du Collège La Ruche, Côte D'Ivoire</p>
+        <p>
+          📍 (+225) San Pedro - Cité,<br>
+          Près du Collège La Ruche, Côte D'Ivoire
+        </p>
         <p>📞 +225 07 00 00 00 00</p>
         <p>✉️ AblaviStore@Gmail.Com</p>
-        <a href="https://wa.me/c/22574845994" target="_blank" class="btn-whatsapp-footer">💬 WhatsApp</a>
+
+        <a
+          href="https://wa.me/c/22574845994"
+          target="_blank"
+          class="btn-whatsapp-footer"
+        >
+          💬 WhatsApp
+        </a>
       </div>
+
     </div>
+
     <div class="footer-copy">
       <p>Copyright © By THE BLACK ANGEL.</p>
     </div>
+
   </footer>
 
+  <!-- ========== BOUTON WHATSAPP FLOTTANT ========== -->
+  <a
+    href="https://wa.me/2250101538258"
+    class="whatsapp-flottant"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Contacter la vendeuse sur WhatsApp"
+  >
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 .5C7.45.5.5 7.45.5 16c0 2.73.71 5.41 2.06 7.77L.5 31.5l7.97-2.09A15.43 15.43 0 0 0 16 31.5c8.55 0 15.5-6.95 15.5-15.5S24.55.5 16 .5zm0 28.17c-2.36 0-4.67-.63-6.67-1.83l-.48-.29-4.73 1.24 1.26-4.61-.31-.5A12.6 12.6 0 1 1 16 28.67zm6.92-9.45c-.38-.19-2.22-1.1-2.57-1.23-.34-.13-.59-.19-.84.19-.25.38-.97 1.23-1.19 1.48-.22.25-.44.28-.81.09-.38-.19-1.59-.59-3.03-1.87-1.12-.99-1.88-2.22-2.1-2.6-.22-.38-.02-.58.17-.77.17-.17.38-.44.56-.66.19-.22.25-.38.38-.63.13-.25.06-.47-.03-.66-.09-.19-.84-2.03-1.15-2.78-.3-.73-.61-.63-.84-.64h-.72c-.25 0-.66.09-1 .47-.34.38-1.31 1.28-1.31 3.13s1.34 3.63 1.53 3.88c.19.25 2.64 4.03 6.4 5.65.9.39 1.6.62 2.14.79.9.29 1.72.25 2.37.15.72-.11 2.22-.91 2.53-1.78.31-.88.31-1.63.22-1.78-.09-.16-.34-.25-.72-.44z"/>
+    </svg>
+  </a>
+
   <script>
-    const avisDefaut = [
-      { nom: "Awa K. - San Pedro", produit: "Gloss Rose Brillant", note: "⭐⭐⭐⭐⭐ (5/5)", message: "J'ai commandé mon gloss, il est arrivé le même jour ! Très beau, il brille vraiment comme sur la photo. Je recommande à 100%." },
-      { nom: "Mariam D. - San Pedro Cité", produit: "Sac à Main Noir Chic", note: "⭐⭐⭐⭐⭐ (5/5)", message: "Le sac est magnifique, qualité au top pour ce prix. La vendeuse est très gentille, elle m'a bien conseillée sur WhatsApp." },
-      { nom: "Fatou S. - Abidjan", produit: "Lot 3 Chouchous Colorés", note: "⭐⭐⭐⭐ (4/5)", message: "Commande reçue à Abidjan en 2 jours. Les chouchous sont très jolis. Je vais recommander encore." },
-      { nom: "Nadia B. - San Pedro", produit: "Fleur Cheveux Rose", note: "⭐⭐⭐⭐⭐ (5/5)", message: "La fleur est trop belle, tout le monde me demande où je l'ai achetée. Merci ABLAVI STORE !" },
-      { nom: "Kouassi A. - San Pedro", produit: "Bracelet Doré Femme", note: "⭐⭐⭐⭐⭐ (5/5)", message: "Très beau bracelet, je l'ai offert à ma sœur, elle a adoré. Livraison rapide, paiement facile avec Wave." }
-    ];
-    function afficherAvis() {
-      let mesAvis = JSON.parse(localStorage.getItem("avisABLAVI")) || [];
-      let tous = avisDefaut.concat(mesAvis);
-      let zone = document.getElementById("liste-avis");
-      zone.innerHTML = tous.map(a => `
-        <div style="background:#FFF5F7; padding:15px; border-radius:12px; margin-bottom:12px; border:1px solid #FFE3EE;">
-          <p><strong>${a.nom}</strong> - <span style="color:#FF69B4;">${a.produit}</span></p>
-          <p>${a.note}</p>
-          <p style="color:#555; margin:0;">"${a.message}"</p>
-        </div>
-      `).join("");
+
+    // ================================================
+    // CONNEXION À GOOGLE APPS SCRIPT
+    // ================================================
+
+    const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
+
+    let tousLesAvis = [];
+
+    // ================================================
+    // LECTURE ET ANALYSE DE LA RÉPONSE DU SERVEUR
+    // ================================================
+
+    async function lireReponseServeur(response) {
+
+      const texte = await response.text();
+
+      let resultat;
+
+      try {
+
+        resultat = JSON.parse(texte);
+
+      } catch (erreur) {
+
+        if (!response.ok) {
+
+          throw new Error(
+            "Erreur HTTP " + response.status +
+            ". Réponse du serveur : " +
+            texte.substring(0, 300)
+          );
+
+        }
+
+        throw new Error(
+          "Le serveur n'a pas renvoyé du JSON valide. " +
+          "Réponse reçue : " +
+          texte.substring(0, 300)
+        );
+      }
+
+      if (!response.ok) {
+
+        throw new Error(
+          "Erreur HTTP " + response.status +
+          " : " +
+          (resultat.error || resultat.message || "Erreur inconnue.")
+        );
+
+      }
+
+      return resultat;
     }
-    function envoyerAvis() {
-      let nom = document.getElementById("avis-nom").value.trim();
-      let produit = document.getElementById("avis-produit").value.trim();
-      let note = document.getElementById("avis-note").value;
-      let message = document.getElementById("avis-message").value.trim();
-      let msg = document.getElementById("message-avis");
-      if (!nom || !produit || !message) {
-        msg.textContent = "⚠️ Remplis ton nom, ton produit et ton message !";
-        msg.style.color = "red";
+
+    // ================================================
+    // AFFICHER LES ÉTOILES
+    // ================================================
+
+    function afficherEtoiles(note) {
+
+      const valeur = Math.max(
+        0,
+        Math.min(5, Number(note) || 0)
+      );
+
+      return "⭐".repeat(valeur) + "☆".repeat(5 - valeur);
+    }
+
+    // ================================================
+    // CHARGER LES AVIS DEPUIS GOOGLE SHEETS
+    // ================================================
+
+    async function chargerAvis() {
+
+      const zone = document.getElementById("liste-avis");
+
+      try {
+
+        const response = await fetch(API, {
+          method: "GET",
+          cache: "no-store"
+        });
+
+        const resultat = await lireReponseServeur(response);
+
+        if (!resultat.ok) {
+          throw new Error(
+            resultat.error || "Erreur lors du chargement des avis."
+          );
+        }
+
+        tousLesAvis = Array.isArray(resultat.avis)
+          ? resultat.avis
+          : [];
+
+        afficherAvis();
+
+      } catch (erreur) {
+
+        console.error("Erreur de chargement des avis :", erreur);
+
+        zone.textContent =
+          "Impossible de charger les avis : " + erreur.message;
+
+        document.getElementById("nombre-avis").textContent =
+          "Les avis ne sont pas disponibles actuellement.";
+
+      }
+    }
+
+    // ================================================
+    // AFFICHER LES AVIS SUR LA PAGE
+    // ================================================
+
+    function afficherAvis() {
+
+      const zone = document.getElementById("liste-avis");
+
+      zone.innerHTML = "";
+
+      if (tousLesAvis.length === 0) {
+
+        const message = document.createElement("p");
+
+        message.textContent =
+          "Aucun avis pour le moment. Sois la première à partager ton expérience ! ❤️";
+
+        message.style.textAlign = "center";
+
+        zone.appendChild(message);
+
+      } else {
+
+        tousLesAvis.forEach(avis => {
+
+          const carte = document.createElement("div");
+
+          carte.style.background = "#FFF5F7";
+          carte.style.padding = "15px";
+          carte.style.borderRadius = "12px";
+          carte.style.marginBottom = "12px";
+          carte.style.border = "1px solid #FFE3EE";
+
+          const ligneNom = document.createElement("p");
+
+          const nom = document.createElement("strong");
+          nom.textContent = avis.nom || "Cliente";
+
+          const produit = document.createElement("span");
+          produit.textContent = " - " + (avis.produit || "");
+          produit.style.color = "#FF69B4";
+
+          ligneNom.appendChild(nom);
+          ligneNom.appendChild(produit);
+
+          const ligneNote = document.createElement("p");
+
+          ligneNote.textContent =
+            afficherEtoiles(avis.note) +
+            " (" + avis.note + "/5)";
+
+          const ligneMessage = document.createElement("p");
+
+          ligneMessage.textContent =
+            "« " + (avis.message || "") + " »";
+
+          ligneMessage.style.color = "#555";
+          ligneMessage.style.margin = "0";
+
+          const ligneDate = document.createElement("small");
+
+          ligneDate.textContent = avis.date
+            ? "Publié le " + avis.date
+            : "";
+
+          ligneDate.style.display = "block";
+          ligneDate.style.marginTop = "10px";
+          ligneDate.style.color = "#888";
+
+          carte.appendChild(ligneNom);
+          carte.appendChild(ligneNote);
+          carte.appendChild(ligneMessage);
+          carte.appendChild(ligneDate);
+
+          zone.appendChild(carte);
+
+        });
+
+      }
+
+      actualiserStatistiques();
+    }
+
+    // ================================================
+    // CALCULER LES STATISTIQUES RÉELLES
+    // ================================================
+
+    function actualiserStatistiques() {
+
+      const nombre = tousLesAvis.length;
+
+      const noteGlobale = document.getElementById("note-globale");
+      const nombreAvis = document.getElementById("nombre-avis");
+      const satisfaction = document.getElementById("satisfaction-avis");
+
+      if (nombre === 0) {
+
+        noteGlobale.textContent = "⭐ 0 / 5";
+
+        nombreAvis.textContent = "Aucun avis enregistré pour le moment.";
+
+        satisfaction.textContent =
+          "Partage ton expérience pour être la première à noter notre boutique.";
+
         return;
       }
-      let mesAvis = JSON.parse(localStorage.getItem("avisABLAVI")) || [];
-      mesAvis.push({ nom: nom, produit: produit, note: note, message: message });
-      localStorage.setItem("avisABLAVI", JSON.stringify(mesAvis));
-      msg.textContent = "✅ Merci " + nom + " ! Ton avis a été publié.";
-      msg.style.color = "green";
-      document.getElementById("avis-nom").value = "";
-      document.getElementById("avis-produit").value = "";
-      document.getElementById("avis-message").value = "";
-      afficherAvis();
+
+      const totalNotes = tousLesAvis.reduce(
+        (total, avis) => total + Number(avis.note || 0),
+        0
+      );
+
+      const moyenne = totalNotes / nombre;
+
+      const satisfaites = tousLesAvis.filter(
+        avis => Number(avis.note) >= 4
+      ).length;
+
+      const pourcentage = Math.round(
+        (satisfaites / nombre) * 100
+      );
+
+      noteGlobale.textContent =
+        "⭐ " + moyenne.toFixed(1) + " / 5";
+
+      nombreAvis.innerHTML = "";
+
+      const texteNombre = document.createElement("strong");
+
+      texteNombre.textContent =
+        "Basé sur " + nombre +
+        (nombre > 1 ? " avis de clientes" : " avis de cliente");
+
+      nombreAvis.appendChild(texteNombre);
+
+      satisfaction.textContent =
+        "⭐⭐⭐⭐⭐ " + pourcentage +
+        "% de nos clientes ont donné une note de 4 ou 5 étoiles.";
     }
-    afficherAvis();
+
+    // ================================================
+    // ENVOYER UN AVIS À GOOGLE SHEETS
+    // ================================================
+
+    async function envoyerAvis() {
+
+      const nom = document
+        .getElementById("avis-nom")
+        .value
+        .trim();
+
+      const produit = document
+        .getElementById("avis-produit")
+        .value
+        .trim();
+
+      const note = document
+        .getElementById("avis-note")
+        .value;
+
+      const message = document
+        .getElementById("avis-message")
+        .value
+        .trim();
+
+      const msg = document.getElementById("message-avis");
+
+      const bouton = document.getElementById("bouton-avis");
+
+      // Vérification des champs
+
+      if (!nom || !produit || !message) {
+
+        msg.textContent =
+          "⚠️ Remplis ton nom, ton produit et ton message !";
+
+        msg.style.color = "red";
+
+        return;
+      }
+
+      if (nom.length > 80 || produit.length > 100 || message.length > 1000) {
+
+        msg.textContent =
+          "⚠️ Vérifie la longueur des informations saisies.";
+
+        msg.style.color = "red";
+
+        return;
+      }
+
+      bouton.disabled = true;
+      bouton.textContent = "Envoi en cours...";
+      msg.textContent = "";
+
+      try {
+
+        const response = await fetch(API, {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+
+          body: JSON.stringify({
+
+            type: "envoyerAvis",
+
+            nom: nom,
+
+            produit: produit,
+
+            note: note,
+
+            message: message
+
+          })
+
+        });
+
+        const resultat = await lireReponseServeur(response);
+
+        if (!resultat.ok) {
+
+          throw new Error(
+            resultat.error || "Impossible d'enregistrer ton avis."
+          );
+
+        }
+
+        msg.textContent =
+          "✅ Merci " + nom + " ! Ton avis a été enregistré et publié.";
+
+        msg.style.color = "green";
+
+        // Vider le formulaire après confirmation
+
+        document.getElementById("avis-nom").value = "";
+        document.getElementById("avis-produit").value = "";
+        document.getElementById("avis-message").value = "";
+        document.getElementById("avis-note").value = "5";
+
+        // Recharger les avis depuis Google Sheets
+
+        await chargerAvis();
+
+      } catch (erreur) {
+
+        console.error("Erreur d'enregistrement :", erreur);
+
+        msg.textContent =
+          "❌ " + erreur.message;
+
+        msg.style.color = "red";
+
+      } finally {
+
+        bouton.disabled = false;
+        bouton.textContent = "Envoyer mon avis ✅";
+
+      }
+    }
+
+    // ================================================
+    // CHARGEMENT INITIAL
+    // ================================================
+
+    chargerAvis();
+
   </script>
+
 </body>
 </html>
