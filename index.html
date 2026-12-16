@@ -4,412 +4,266 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aide & FAQ - ABLAVI STORE</title>
+  <title>ABLAVI STORE - Accessoires Femme</title>
   <link rel="stylesheet" href="style.css">
-
   <style>
-    .faq-item {
-      background: #faf8fa;
-      padding: 15px;
-      border-radius: 12px;
-      margin-bottom: 10px;
-      border: 1px solid #e8d5df;
-    }
-
-    .faq-question {
-      color: #75415f;
-      font-weight: bold;
-      margin-bottom: 10px;
-    }
-
-    .faq-reponse {
-      color: #555;
-      margin: 0;
-    }
-
-    #resultat-recherche {
-      font-size: 14px;
-      margin-top: 15px;
-    }
-
-    .message-introuvable {
-      background: #faf8fa;
-      border: 1px solid #e8d5df;
-      padding: 20px;
-      border-radius: 12px;
+    /* ===== CORRIGÉ : IMAGES MÊME TAILLE + TEXTE CENTRÉ ===== */
+    #produits{
       text-align: center;
     }
-
-    .message-introuvable a {
-      display: inline-block;
-      margin-top: 12px;
-      background: #75415f;
-      color: white;
-      padding: 12px 20px;
-      border-radius: 8px;
-      text-decoration: none;
+    #produits h2{
+      text-align: center;
+    }
+    #recherche{
+      text-align: center;
+    }
+    #liste-produits{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 15px;
+      padding: 10px;
+      text-align: center;
+    }
+    .grille{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    .carte-produit{
+      background: #fff;
+      border-radius: 15px;
+      padding: 10px;
+      text-align: center !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .carte-produit img{
+      width: 100% !important;
+      height: 220px !important;
+      object-fit: cover !important;
+      border-radius: 12px;
+      display: block;
+    }
+    .carte-produit h3,
+    .carte-produit p{
+      text-align: center !important;
+      width: 100%;
+      margin: 5px 0;
+    }
+    .carte-produit h3{
+      font-size: 16px;
+      min-height: 22px;
+    }
+    /* Pour les anciennes cartes si ton script.js utilise un autre nom */
+    .carte img{
+      width: 100% !important;
+      height: 220px !important;
+      object-fit: cover !important;
+      border-radius: 12px;
+    }
+    .carte{
+      text-align: center !important;
     }
 
-    .message-introuvable a:hover {
-      background: #b87998;
+    /* Préfixe téléphonique fixe */
+    .telephone-groupe{
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    .prefixe-telephone{
+      padding: 12px;
+      background: #f2f2f2;
+      border: 1px solid #ccc;
+      border-right: none;
+      border-radius: 6px 0 0 6px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    #client-whatsapp{
+      flex: 1;
+      min-width: 0;
+      margin-bottom: 0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    @media (max-width: 600px){
+      #liste-produits, .grille{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        padding: 8px;
+      }
+      .carte-produit img{
+        height: 160px !important;
+      }
     }
   </style>
 </head>
-
 <body>
 
-<header>
-  <div class="logo">ABLAVI<span>STORE</span></div>
-
-  <nav>
-    <a href="index.html">ACCUEIL</a>
-    <a href="apropos.html">À PROPOS</a>
-    <a href="avis.html">AVIS CLIENT</a>
-    <a href="contact.html">CONTACT</a>
-    <a href="aide.html" class="actif">AIDE</a>
-    <a href="suivi.html">SUIVI COMMANDE</a>
-  </nav>
-
-  <a href="index.html" class="btn-boutique">🛍️ Voir la boutique</a>
-</header>
-
-<main class="page-apropos">
-
-  <div class="titre-page">
-    <h1>Aide</h1>
-    <p>Tu as une question ? Trouve ta réponse ici, en 1 minute. Sinon, écris-nous sur WhatsApp.</p>
+  <!-- ====BANDEAU ===== -->
+  <div class="bandeau-defilant">
+    <span id="texte-annonce">nous sommes ouverts</span>
   </div>
 
-  <!-- RECHERCHE -->
-  <section class="bloc">
-    <h2>Recherche ton problème</h2>
+  <header>
+    <div class="logo">ABLAVI<span>STORE</span></div>
+    <nav>
+      <a href="index.html" class="actif">ACCUEIL</a>
+      <a href="apropos.html">À PROPOS</a>
+      <a href="avis.html">AVIS CLIENT</a>
+      <a href="contact.html">CONTACT</a>
+      <a href="aide.html">AIDE</a>
+      <a href="suivi.html">SUIVI COMMANDE</a>
+    </nav>
+    <button id="btn-panier" onclick="afficherPanier()">🛍️ Panier (<span id="nb-panier">0</span>)</button>
+  </header>
 
-    <input
-      type="text"
-      id="recherche-aide"
-      placeholder="Ex : livraison, paiement, retour, stock..."
-      class="input-panier"
-      oninput="rechercherAide()"
-    >
-
-    <p id="resultat-recherche"></p>
+  <section class="hero">
+    <h1>Gloss, Sacs & Bijoux pour Femme</h1>
+    <p>Les plus beaux accessoires pour briller partout où que vous soyez . Qualité garantie, livraison rapide.</p>
+    <a href="#produits" class="btn-hero">Voir la boutique</a>
   </section>
 
-  <!-- COMMENT COMMANDER -->
-  <section class="bloc">
-    <h2>Comment commander ? En 4 étapes</h2>
-
-    <div class="grille-objectifs">
-
-      <div class="carte-objectif">
-        <span class="icone-objectif">1️⃣</span>
-        <h3>1. Choisis ton produit</h3>
-        <p>Va sur la boutique, choisis ton gloss, sac ou accessoire, choisis la quantité et clique sur Ajouter au panier.</p>
-      </div>
-
-      <div class="carte-objectif">
-        <span class="icone-objectif">2️⃣</span>
-        <h3>2. Ouvre ton panier</h3>
-        <p>Clique sur Panier en haut. Vérifie tes articles, mets ton code promo si tu en as un.</p>
-      </div>
-
-      <div class="carte-objectif">
-        <span class="icone-objectif">3️⃣</span>
-        <h3>3. Remplis tes infos</h3>
-        <p>Mets ton nom, ton numéro WhatsApp et ta commune. Choisis Orange Money.</p>
-      </div>
-
-      <div class="carte-objectif">
-        <span class="icone-objectif">4️⃣</span>
-        <h3>4. Paye et attends</h3>
-        <p>Coche les conditions et clique sur PAYER MAINTENANT. On te contacte pour la livraison.</p>
-      </div>
-
-    </div>
+  <section class="categories">
+    <button onclick="filtrer('tout')">Tout</button>
+    <button onclick="filtrer('skin care')">skin care</button>
+    <button onclick="filtrer('accessoires de cheveux')">accessoires de cheveux</button>
+    <button onclick="filtrer('maquillage')">maquillage</button>
+    <button onclick="filtrer('sac')">Sacs</button>
+    <button onclick="filtrer('autre')">Autres</button>
   </section>
 
-  <!-- FAQ -->
-  <section class="bloc">
-    <h2>Questions fréquentes</h2>
+  <main id="produits">
+    <h2>Nos Articles</h2>
+    <input type="text" id="recherche" placeholder="Rechercher gloss, sac..." onkeyup="rechercher()">
+    <div id="liste-produits" class="grille"></div>
+  </main>
 
-    <div id="liste-faq">
-
-      <div class="faq-item">
-        <p class="faq-question">🚚 Combien coûte la livraison ?</p>
-        <p class="faq-reponse">La livraison coûte 1000 F CFA. Elle est affichée dans ton panier avant de payer. Livraison en 24h à 48h à San Pedro.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">💳 Comment je paye ?</p>
-        <p class="faq-reponse">Tu as 2 choix : Orange Money et Wave. Tu choisis dans ton panier avant de payer.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">❌ Que faire si un produit est en rupture de stock ?</p>
-        <p class="faq-reponse">Si c'est écrit "Stock épuisé", tu ne peux pas le commander. Écris-nous sur WhatsApp, on te dira quand on va restocker.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">🎁 Comment utiliser un code promo ?</p>
-        <p class="faq-reponse">Dans ton panier, il y a une case "Code promo". Écris ton code, par exemple ABLAVI10, puis clique sur Appliquer. La réduction s'enlève automatiquement du total.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">🔄 Puis-je retourner un produit ?</p>
-        <p class="faq-reponse">Oui, si le produit est défectueux. Envoie-nous une photo sur WhatsApp dans les 24h après la livraison. On trouve une solution. Pas de remboursement après confirmation et envoi si le produit n'a pas de problème.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">📦 Comment suivre ma commande ?</p>
-        <p class="faq-reponse">Va sur la page Suivi Commande, mets ton numéro de commande, par exemple ABLAVI-1234. Tu verras si c'est En préparation, En cours de livraison ou Livrée.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">📍 Vous livrez où ?</p>
-        <p class="faq-reponse">Partout à San Pedro et dans les grandes villes de Côte d'Ivoire : Abidjan, Yamoussoukro, Bouaké... Mets ta commune dans le panier, on te confirme.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-question">📱 Je n'ai pas reçu de confirmation, que faire ?</p>
-        <p class="faq-reponse">Vérifie ton WhatsApp. Si tu n'as rien reçu, écris-nous sur WhatsApp avec ton nom et ton numéro de commande, on vérifie pour toi.</p>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- PAS TROUVÉ -->
-  <section class="bloc" style="text-align:center;">
-    <h2 style="display:block; text-align:center; border-bottom:none;">
-      Tu n'as pas trouvé ta réponse ?
-    </h2>
-
-    <p style="text-align:center;">
-      Pas de panique, écris-nous, on te répond vite.
-    </p>
-
-    <br>
-
-    <a href="https://wa.me/2250700000000?text=Bonjour%20ABLAVI%20STORE%2C%20j%27ai%20besoin%20d%27aide"
-       target="_blank"
-       rel="noopener noreferrer"
-       class="btn-rose">
-      💬 Demander de l'aide sur WhatsApp
-    </a>
-
-    <br><br>
-
-    <a href="contact.html" class="btn-rose"
-       style="background:white; color:#75415f; border:1px solid #75415f;">
-      Aller sur la page Contact →
-    </a>
-  </section>
-
-</main>
-
-<footer class="footer-ablavi">
-
-  <div class="footer-annuaire">
-    <h3 class="titre-annuaire">ANNUAIRE DES MARQUES</h3>
-    <p><strong>FASHION :</strong> <span>Gloss | Chouchou | Fleur Cheveux | Sacs | Bracelets</span></p>
-  </div>
-
-  <div class="footer-colonnes">
-
-    <div class="footer-col">
-      <h4>CATÉGORIES POPULAIRES</h4>
-      <a href="index.html">Gloss</a>
-      <a href="index.html">Chouchou</a>
-      <a href="index.html">Fleur Cheveux</a>
-      <a href="index.html">Sacs</a>
-      <a href="index.html">Bracelets</a>
-    </div>
-
-    <div class="footer-col">
-      <h4>NOTRE ENTREPRISE</h4>
-      <a href="apropos.html">Qui Sommes Nous ?</a>
-      <a href="avis.html">Laissez Nous Votre Témoignage</a>
-      <a href="aide.html">Aide</a>
-      <a href="suivi.html">Suivi Commande</a>
-    </div>
-
-    <div class="footer-col">
-      <h4>SERVICES</h4>
-      <a href="#">Livraison Rapide</a>
-      <a href="#">Paiement Sécurisé</a>
-      <a href="#">Service Client Disponible 24h/24</a>
-      <a href="#">Retour Facile sous 24h</a>
-    </div>
-
-    <div class="footer-col">
-      <h4>CONTACT</h4>
-      <p>📍 (+225) San Pedro - Cité,<br>Près du Collège La Ruche, Côte D'Ivoire</p>
-      <p>📞 +225 07 00 00 00 00</p>
-      <p>✉️ AblaviStore@Gmail.Com</p>
-      <a href="https://wa.me/2250700000000" target="_blank"
-         rel="noopener noreferrer" class="btn-whatsapp-footer">
-        💬 WhatsApp
-      </a>
-    </div>
-
-  </div>
-
-  <div class="footer-copy">
-    <p>Copyright © By THE BLACK ANGEL.</p>
-  </div>
-
-</footer>
-
-<script>
-  // Normaliser les textes
-  function normaliser(texte) {
-    return texte
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[?!.,;:'"]/g, "")
-      .trim();
-  }
-
-  // Mots sans importance pour la recherche
-  const motsInutiles = [
-    "comment", "je", "tu", "vous", "le", "la", "les",
-    "un", "une", "des", "du", "de", "est", "ce",
-    "que", "quoi", "pour", "faire", "ma", "mon",
-    "mes", "me", "moi", "et", "a", "au", "aux",
-    "dans", "sur", "avec", "sil", "si", "stp",
-    "svp", "normal", "normale", "normalement"
-  ];
-
-  // Recherche intelligente
-  function rechercherAide() {
-
-    const recherche = document.getElementById("recherche-aide");
-    const resultat = document.getElementById("resultat-recherche");
-    const questions = document.querySelectorAll(".faq-item");
-
-    const mot = normaliser(recherche.value);
-
-    // Champ vide : tout afficher
-    if (mot === "") {
-
-      questions.forEach(question => {
-        question.style.display = "block";
-      });
-
-      resultat.innerHTML = "";
-      return;
-    }
-
-    // Découper la recherche en mots importants
-    const motsRecherche = mot
-      .split(/\s+/)
-      .filter(m => m.length > 1 && !motsInutiles.includes(m));
-
-    let nombreTrouve = 0;
-
-    questions.forEach(question => {
-
-      const texteQuestion = normaliser(
-        question.querySelector(".faq-question").textContent
-      );
-
-      const texteReponse = normaliser(
-        question.querySelector(".faq-reponse").textContent
-      );
-
-      const texteComplet = texteQuestion + " " + texteReponse;
-
-      // Vérifier les mots importants
-      const correspondance = motsRecherche.length > 0 &&
-        motsRecherche.every(motCle => {
-
-          // Petites variations de vocabulaire
-          const synonymes = {
-            "paie": ["paye", "paiement", "payer"],
-            "paye": ["paie", "paiement", "payer"],
-            "payer": ["paie", "paye", "paiement"],
-            "paiement": ["paie", "paye", "payer"],
-            "livrer": ["livraison", "livre"],
-            "livraison": ["livrer", "livre"],
-            "prix": ["coute", "cout", "tarif"],
-            "coute": ["prix", "cout", "tarif"],
-            "retourner": ["retour", "remboursement"],
-            "retour": ["retourner", "remboursement"],
-            "commander": ["commande"],
-            "commande": ["commander", "suivre"],
-            "suivre": ["suivi", "commande"],
-            "epuise": ["stock", "rupture"],
-            "rupture": ["stock", "epuise"],
-            "promo": ["code", "reduction"],
-            "reduction": ["promo", "code"]
-          };
-
-          const termes = [motCle, ...(synonymes[motCle] || [])];
-
-          return termes.some(terme =>
-            texteComplet.includes(terme)
-          );
-        });
-
-      if (correspondance) {
-        question.style.display = "block";
-        nombreTrouve++;
-      } else {
-        question.style.display = "none";
-      }
-
-    });
-
-    // Résultat positif
-    if (nombreTrouve > 0) {
-
-      resultat.style.color = "#75415f";
-
-      resultat.textContent =
-        "✅ " + nombreTrouve +
-        " réponse(s) trouvée(s). Voici les informations correspondantes.";
-
-    } else {
-
-      // Masquer toutes les questions
-      questions.forEach(question => {
-        question.style.display = "none";
-      });
-
-      // Un seul message WhatsApp dans la zone de recherche
-      resultat.innerHTML = `
-        <div class="message-introuvable">
-          <h3 style="color:#75415f;">❌ Aucune réponse trouvée</h3>
-
-          <p>
-            Ta question ne figure pas dans nos questions fréquentes.
-            Notre équipe peut t'aider directement.
-          </p>
-
-          <a href="https://wa.me/2250700000000?text=Bonjour%20ABLAVI%20STORE%2C%20j%27ai%20besoin%20d%27aide."
-             target="_blank"
-             rel="noopener noreferrer">
-            💬 Écrire sur WhatsApp
-          </a>
+  <div id="panier-modal" class="modal-cache panier-modal-scroll">
+    <div class="modal-contenu panier-contenu">
+      <button onclick="fermerPanier()" class="btn-x">✕</button>
+      <h2 class="titre-panier">🛍️ Ton Panier</h2>
+      <div id="contenu-panier"></div>
+      <hr>
+      <p>Sous-total : <span id="sous-total">0</span> F CFA</p>
+      <p id="ligne-reduction" class="ligne-reduction">Réduction : -<span id="montant-reduction">0</span> F CFA</p>
+      <p><strong>Total à payer : <span id="total-panier">0</span> F CFA</strong></p>
+      <hr>
+      <div class="box-promo">
+        <label>🎁 Code promo :</label>
+        <div class="ligne-promo">
+          <input type="text" id="code-promo" placeholder="Ex: ABLAVI10">
+          <button onclick="appliquerPromo()" class="btn-appliquer">Appliquer</button>
         </div>
-      `;
+        <p id="message-promo" class="message-promo"></p>
+      </div>
+      <h3>Tes infos pour la livraison :</h3>
+      <input type="text" id="client-nom" placeholder="Ton nom complet" class="input-panier">
 
-    }
-  }
-</script>
+      <div class="telephone-groupe">
+        <span class="prefixe-telephone">+225</span>
+        <input
+          type="tel"
+          id="client-whatsapp"
+          placeholder="0101538258"
+          class="input-panier"
+          maxlength="10"
+          inputmode="numeric"
+          pattern="[0-9]{10}"
+          title="Saisissez les 10 chiffres de votre numéro"
+        >
+      </div>
 
-<!-- ========== BOUTON WHATSAPP FLOTTANT ========== -->
-<a
-  href="https://wa.me/2250101538258"
-  class="whatsapp-flottant"
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Contacter la vendeuse sur WhatsApp"
->
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <path d="M16 .5C7.45.5.5 7.45.5 16c0 2.73.71 5.41 2.06 7.77L.5 31.5l7.97-2.09A15.43 15.43 0 0 0 16 31.5c8.55 0 15.5-6.95 15.5-15.5S24.55.5 16 .5zm0 28.17c-2.36 0-4.67-.63-6.67-1.83l-.48-.29-4.73 1.24 1.26-4.61-.31-.5A12.6 12.6 0 1 1 16 28.67zm6.92-9.45c-.38-.19-2.22-1.1-2.57-1.23-.34-.13-.59-.19-.84.19-.25.38-.97 1.23-1.19 1.48-.22.25-.44.28-.81.09-.38-.19-1.59-.59-3.03-1.87-1.12-.99-1.88-2.22-2.1-2.6-.22-.38-.02-.58.17-.77.17-.17.38-.44.56-.66.19-.22.25-.38.38-.63.13-.25.06-.47-.03-.66-.09-.19-.84-2.03-1.15-2.78-.3-.73-.61-.63-.84-.64h-.72c-.25 0-.66.09-1 .47-.34.38-1.31 1.28-1.31 3.13s1.34 3.63 1.53 3.88c.19.25 2.64 4.03 6.4 5.65.9.39 1.6.62 2.14.79.9.29 1.72.25 2.37.15.72-.11 2.22-.91 2.53-1.78.31-.88.31-1.63.22-1.78-.09-.16-.34-.25-.72-.44z"/>
-  </svg>
-</a>
+      <input type="text" id="client-commune" placeholder="Lieu de livraison" class="input-panier">
 
+      <h3>Choisis ton mode de paiement :</h3>
+      <label class="label-paiement orange"><input type="radio" name="paiement" value="Orange Money" checked> 🧡 Orange Money</label>
+      <label class="label-paiement bleu"><input type="radio" name="paiement" value="Wave"> 💙 Wave</label>
+      <br>
+      <label class="label-conditions">
+        <input type="checkbox" id="accepter-conditions"> J'ai lu et j'accepte les <a href="#" onclick="voirConditions(); return false;">conditions de paiement</a> : pas de remboursement après envoi, paiement vérifié avant livraison.
+      </label><br>
+      <div id="message-paiement" class="message-paiement"></div>
+      <div class="bas-panier">
+        <button class="btn-commander" onclick="payerCommande()">ENVOYEZ + LE REÇU DU DEPOT</button>
+        <button onclick="fermerPanier()" class="btn-fermer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="conditions-modal" class="modal-cache">
+    <div class="modal-contenu modal-conditions">
+      <button onclick="fermerConditions()" class="btn-x">✕</button>
+      <h3>Conditions de Paiement - ABLAVI STORE</h3>
+      <p>1. Le paiement doit être effectué avant la livraison.</p>
+      <p>2. Aucun remboursement n'est possible après validation de la commande.</p>
+      <p>3. Si le produit est défectueux, contacte-nous dans les 24h sur WhatsApp avec photo.</p>
+      <p>4. La livraison se fait sous 24h à 48h.</p>
+      <p>5. Numéro officiel ABLAVI STORE : +225 01 01 53 82 58</p>
+      <button onclick="fermerConditions()">J'ai compris</button>
+    </div>
+  </div>
+
+  <footer class="footer-ablavi">
+    <div class="footer-annuaire">
+      <h3 class="titre-annuaire">ANNUAIRE DES MARQUES</h3>
+      <p><strong>FASHION :</strong> <span>Gloss | Accessoires Cheveux | Sacs | ....</span></p>
+    </div>
+    <div class="footer-colonnes">
+      <div class="footer-col">
+        <h4>CATÉGORIES POPULAIRES</h4>
+        <a href="#" onclick="filtrer('gloss'); return false;">Gloss</a>
+        <a href="#" onclick="filtrer('maquillage'); return false;">Maquillage</a>
+        <a href="#" onclick="filtrer('skin care'); return false;">skin care</a>
+        <a href="#" onclick="filtrer('sac'); return false;">Sacs</a>
+        <a href="#" onclick="filtrer('accessoire de cheveux'); return false;">accessoires de cheveux</a>
+      </div>
+      <div class="footer-col">
+        <h4>NOTRE ENTREPRISE</h4>
+        <a href="apropos.html">Qui Sommes Nous ?</a>
+        <a href="avis.html">Laissez Nous Votre Témoignage</a>
+        <a href="aide.html">Aide & FAQ</a>
+        <a href="suivi.html">Suivi Commande</a>
+      </div>
+      <div class="footer-col">
+        <h4>SERVICES</h4>
+        <a href="aide.html">Livraison Rapide</a>
+        <a href="aide.html">Paiement Sécurisé</a>
+        <a href="contact.html">Service Client Disponible 24h/24</a>
+        <a href="aide.html">Retour Facile sous 24h</a>
+      </div>
+      <div class="footer-col">
+        <h4>CONTACT</h4>
+        <p>📍 (+225) San Pedro - Cité,<br>Près du Collège La Ruche, Côte D'Ivoire</p>
+        <p>📞 +225 01 01 53 82 58</p>
+        <p>✉️ AblaviStore@Gmail.Com</p>
+        <a href="https://wa.me/2250101538258?text=Bonjour%20ABLAVI%20STORE%2C%20je%20veux%20commander" target="_blank" class="btn-whatsapp-footer">💬 WhatsApp</a>
+      </div>
+    </div>
+    <div class="footer-copy">
+      <p>Copyright © By THE BLACK ANGEL.</p>
+    </div>
+  </footer>
+
+  <!-- ========== BOUTON WHATSAPP FLOTTANT ========== -->
+  <a
+    href="https://wa.me/2250101538258"
+    class="whatsapp-flottant"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Contacter la vendeuse sur WhatsApp"
+  >
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 .5C7.45.5.5 7.45.5 16c0 2.73.71 5.41 2.06 7.77L.5 31.5l7.97-2.09A15.43 15.43 0 0 0 16 31.5c8.55 0 15.5-6.95 15.5-15.5S24.55.5 16 .5zm0 28.17c-2.36 0-4.67-.63-6.67-1.83l-.48-.29-4.73 1.24 1.26-4.61-.31-.5A12.6 12.6 0 1 1 16 28.67zm6.92-9.45c-.38-.19-2.22-1.1-2.57-1.23-.34-.13-.59-.19-.84.19-.25.38-.97 1.23-1.19 1.48-.22.25-.44.28-.81.09-.38-.19-1.59-.59-3.03-1.87-1.12-.99-1.88-2.22-2.1-2.6-.22-.38-.02-.58.17-.77.17-.17.38-.44.56-.66.19-.22.25-.38.38-.63.13-.25.06-.47-.03-.66-.09-.19-.84-2.03-1.15-2.78-.3-.73-.61-.63-.84-.64h-.72c-.25 0-.66.09-1 .47-.34.38-1.31 1.28-1.31 3.13s1.34 3.63 1.53 3.88c.19.25 2.64 4.03 6.4 5.65.9.39 1.6.62 2.14.79.9.29 1.72.25 2.37.15.72-.11 2.22-.91 2.53-1.78.31-.88.31-1.63.22-1.78-.09-.16-.34-.25-.72-.44z"/>
+    </svg>
+  </a>
+
+  <script src="script.js"></script>
 </body>
 </html>
