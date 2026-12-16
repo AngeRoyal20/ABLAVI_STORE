@@ -1,9 +1,12 @@
 
+
 const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
+
 
 let produits = [];
 let commandes = [];
 let historique = [];
+let promotions = [];
 
 // ================================================
 // 1. COMMUNICATION AVEC GOOGLE APPS SCRIPT
@@ -74,6 +77,7 @@ function deconnexion() {
   produits = [];
   commandes = [];
   historique = [];
+  promotions = [];
 
   document.getElementById("admin").classList.add("admin-cache");
   document.getElementById("login").style.display = "block";
@@ -112,6 +116,7 @@ async function chargerTout() {
     produits = data.produits || [];
     commandes = data.commandes || [];
     historique = data.historique || [];
+    promotions = data.promotions || [];
 
     afficherDashboard();
     afficherCommandes();
@@ -160,6 +165,38 @@ function lienImageSecurise(url) {
   }
 
   return "";
+}
+
+// Formater une date YYYY-MM-DD sans décalage de fuseau horaire.
+
+function formaterDateExpiration(dateISO) {
+  if (!dateISO) {
+    return "Non renseignée";
+  }
+
+  const correspondance = String(dateISO).match(
+    /^(\d{4})-(\d{2})-(\d{2})$/
+  );
+
+  if (!correspondance) {
+    return "Date invalide";
+  }
+
+  return correspondance[3] + "/" +
+    correspondance[2] + "/" +
+    correspondance[1];
+}
+
+// Obtenir la date locale au format YYYY-MM-DD.
+
+function obtenirDateDuJour() {
+  const maintenant = new Date();
+
+  const annee = maintenant.getFullYear();
+  const mois = String(maintenant.getMonth() + 1).padStart(2, "0");
+  const jour = String(maintenant.getDate()).padStart(2, "0");
+
+  return annee + "-" + mois + "-" + jour;
 }
 
 // ================================================
@@ -538,6 +575,7 @@ function afficherStock() {
   }).join("");
 
   // Activation des boutons de réapprovisionnement
+
   zone.querySelectorAll(".btn-stock-ajouter").forEach(bouton => {
 
     bouton.addEventListener("click", async function () {
@@ -866,13 +904,271 @@ function afficherPromos() {
 
   const zone = document.getElementById("liste-promos");
 
-  if (zone) {
-    zone.innerHTML = "<p>Aucune promotion enregistrée.</p>";
+  if (!zone) return;
+
+  if (!promotions.length) {
+    zone.innerHTML = `
+      <p>Aucune promotion enregistrée pour le moment.</p>
+    `;
+    return;
+  }
+
+  const dateDuJour = obtenirDateDuJour();
+
+  zone.innerHTML = promotions.map(promo => {
+
+    const code = securiserTexte(promo.code);
+
+    const type = String(promo.type || "").toLowerCase();
+
+    const valeur = Number(promo.valeur) || 0;
+
+    const reduction = type === "pourcent"
+      ? valeur + " % de réduction"
+      : formaterPrix(valeur) + " de réduction";
+
+    const actif = promo.actif === true ||
+      String(promo.actif).toLowerCase() === "true" ||
+      String(promo.actif) === "1";
+
+    const dateExpiration = String(
+      promo.dateExpiration || ""
+    ).trim();
+
+    const expirationValide = /^\d{4}-\d{2}-\d{2}$/.test(
+      dateExpiration
+    );
+
+    let statut;
+
+    if (!actif) {
+      statut = "❌ Désactivée";
+    } else if (!expirationValide) {
+      statut = "⚠️ Expiration non renseignée";
+    } else if (dateDuJour > dateExpiration) {
+      statut = "⏰ Expirée";
+    } else {
+      statut = "✅ Active";
+    }
+
+    let dateCreation = "Non renseignée";
+
+    if (promo.dateCreation) {
+      const dateObjet = new Date(promo.dateCreation);
+
+      if (!isNaN(dateObjet.getTime())) {
+        dateCreation = dateObjet.toLocaleDateString("fr-FR");
+      }
+    }
+
+    const dateExpirationFormatee = expirationValide
+      ? formaterDateExpiration(dateExpiration)
+      : "Non renseignée";
+
+    return `
+      <div class="carte">
+
+        <h3>${code}</h3>
+
+        <p>
+          <b>Réduction :</b>
+          ${securiserTexte(reduction)}
+        </p>
+
+        <p>
+          <b>Type :</b>
+          ${type === "pourcent" ? "Pourcentage" : "Montant fixe"}
+        </p>
+
+        <p>
+          <b>Statut :</b>
+          ${statut}
+        </p>
+
+        <p>
+          <b>Date de création :</b>
+          ${securiserTexte(dateCreation)}
+        </p>
+
+        <p>
+          <b>Date d'expiration :</b>
+          ${securiserTexte(dateExpirationFormatee)}
+        </p>
+
+      </div>
+    `;
+
+  }).join("");
+}
+
+// ================================================
+// 15. CRÉATION D'UN CODE PROMOTIONNEL
+// ================================================
+
+async function creerPromo() {
+
+  const token = sessionStorage.getItem("tokenABLAVI");
+
+  if (!token) {
+    alert("Votre session a expiré. Veuillez vous reconnecter.");
+    deconnexion();
+    return;
+  }
+
+  const champCode = document.getElementById("promo-code");
+  const champType = document.getElementById("promo-type");
+  const champValeur = document.getElementById("promo-valeur");
+  const champExpiration = document.getElementById("promo-expiration");
+
+  if (
+    !champCode ||
+    !champType ||
+    !champValeur ||
+    !champExpiration
+  ) {
+    alert(
+      "Impossible de trouver tous les champs du formulaire de promotion. Vérifiez notamment le champ de date d'expiration."
+    );
+    return;
+  }
+
+  const code = champCode.value
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+
+  const typePromo = champType.value;
+
+  const valeurTexte = champValeur.value.trim();
+  const valeur = Number(valeurTexte);
+
+  const dateExpiration = champExpiration.value;
+
+  if (!code) {
+    alert("Veuillez saisir un code promotionnel.");
+    champCode.focus();
+    return;
+  }
+
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+    alert(
+      "Le code doit contenir entre 3 et 30 caractères : lettres, chiffres, tirets ou underscores."
+    );
+    champCode.focus();
+    return;
+  }
+
+  if (
+    typePromo !== "pourcent" &&
+    typePromo !== "montant"
+  ) {
+    alert("Veuillez choisir un type de promotion valide.");
+    champType.focus();
+    return;
+  }
+
+  if (
+    valeurTexte === "" ||
+    !Number.isFinite(valeur) ||
+    valeur <= 0
+  ) {
+    alert("Veuillez saisir une valeur supérieure à zéro.");
+    champValeur.focus();
+    return;
+  }
+
+  if (typePromo === "pourcent" && valeur > 100) {
+    alert("La réduction en pourcentage ne peut pas dépasser 100 %.");
+    champValeur.focus();
+    return;
+  }
+
+  if (
+    typePromo === "montant" &&
+    !Number.isSafeInteger(valeur)
+  ) {
+    alert("Le montant de la réduction doit être un nombre entier.");
+    champValeur.focus();
+    return;
+  }
+
+  if (!dateExpiration) {
+    alert("Veuillez choisir une date d'expiration.");
+    champExpiration.focus();
+    return;
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateExpiration)) {
+    alert("La date d'expiration est invalide.");
+    champExpiration.focus();
+    return;
+  }
+
+  if (dateExpiration < obtenirDateDuJour()) {
+    alert("La date d'expiration ne peut pas être dans le passé.");
+    champExpiration.focus();
+    return;
+  }
+
+  const bouton = document.querySelector(".btn-creer-promo");
+
+  if (bouton) {
+    bouton.disabled = true;
+    bouton.textContent = "Création en cours...";
+  }
+
+  try {
+
+    const resultat = await envoyerRequete({
+
+      type: "creerPromo",
+
+      token: token,
+
+      code: code,
+
+      typePromo: typePromo,
+
+      valeur: valeur,
+
+      dateExpiration: dateExpiration
+
+    });
+
+    if (!resultat.ok) {
+      alert(resultat.error || "Impossible de créer la promotion.");
+      return;
+    }
+
+    alert(resultat.message || "Promotion créée avec succès !");
+
+    champCode.value = "";
+    champValeur.value = "";
+    champType.selectedIndex = 0;
+    champExpiration.value = "";
+
+    await chargerTout();
+
+  } catch (erreur) {
+
+    console.error("Erreur de création de promotion :", erreur);
+
+    alert(
+      "Une erreur est survenue lors de la création de la promotion."
+    );
+
+  } finally {
+
+    if (bouton) {
+      bouton.disabled = false;
+      bouton.textContent = "Créer le code promotionnel";
+    }
+
   }
 }
 
 // ================================================
-// 15. NAVIGATION ENTRE LES ONGLETS
+// 16. NAVIGATION ENTRE LES ONGLETS
 // ================================================
 
 function montrerOnglet(nom, btn) {
