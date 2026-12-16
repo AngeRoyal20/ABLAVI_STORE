@@ -9,7 +9,7 @@ const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfT
 let tousProduits = [];
 let produitsAffiches = [];
 let panier = [];
-let promoAppliquee = 0;
+let promoAppliquee = null;
 let quantites = {};
 let commandeEnCours = false;
 
@@ -28,6 +28,25 @@ function echapperHTML(texte) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+// ================================================
+// 1.1. VALIDATION DU NUMÉRO DE TÉLÉPHONE
+// ================================================
+
+function normaliserTelephoneCI(numero) {
+
+    let telephone = String(numero || "")
+        .replace(/[\s\-()]/g, "");
+
+    // Le client saisit uniquement les 10 chiffres
+    if (!/^\d{10}$/.test(telephone)) {
+        return null;
+    }
+
+    // On retourne uniquement les 10 chiffres.
+    // Le préfixe +225 sera ajouté par Code.gs.
+    return telephone;
 }
 
 // ================================================
@@ -225,9 +244,9 @@ function afficherProduits() {
                         width:35px;
                         height:35px;
                         border-radius:50%;
-                        border:1px solid #ff69b4;
+                        border:1px solid #75415f;
                         background:${epuise || qte <= 0 ? '#eee' : '#fff'};
-                        color:#ff69b4;
+                        color:#75415f;
                         font-size:20px;
                         font-weight:bold;
                         cursor:pointer;
@@ -252,7 +271,7 @@ function afficherProduits() {
                         height:35px;
                         border-radius:50%;
                         border:none;
-                        background:${epuise || qte >= stockRestant ? '#ccc' : '#ff69b4'};
+                        background:${epuise || qte >= stockRestant ? '#ccc' : '#75415f'};
                         color:#fff;
                         font-size:20px;
                         font-weight:bold;
@@ -269,7 +288,7 @@ function afficherProduits() {
                 style="
                     width:100%;
                     padding:12px;
-                    background:${epuise || stockRestant <= 0 || qte <= 0 ? '#ccc' : '#ff69b4'};
+                    background:${epuise || stockRestant <= 0 || qte <= 0 ? '#ccc' : '#75415f'};
                     color:#fff;
                     border:none;
                     border-radius:8px;
@@ -358,7 +377,6 @@ function filtrer(cat) {
         produitsAffiches = tousProduits.filter(p =>
             (p.categorie || "").toLowerCase().includes(cat.toLowerCase())
         );
-
     }
 
     afficherProduits();
@@ -466,13 +484,29 @@ function mettreAJourPanier() {
         0
     );
 
-    let livraison = 0;
+    let reduction = 0;
 
-    let reduction = promoAppliquee
-        ? Math.round(sousTotal * promoAppliquee)
-        : 0;
+    if (promoAppliquee) {
 
-    let total = sousTotal - reduction;
+        if (promoAppliquee.type === "pourcent") {
+
+            reduction = Math.round(
+                sousTotal * promoAppliquee.valeur / 100
+            );
+
+        } else if (promoAppliquee.type === "montant") {
+
+            reduction = Math.min(
+                sousTotal,
+                promoAppliquee.valeur
+            );
+        }
+    }
+
+    let total = Math.max(
+        0,
+        sousTotal - reduction
+    );
 
     let contenu = document.getElementById("contenu-panier");
 
@@ -495,12 +529,12 @@ function mettreAJourPanier() {
 
         let e = document.getElementById(id);
 
-        if (e) e.textContent = val;
-
+        if (e) {
+            e.textContent = Number(val).toLocaleString("fr-FR");
+        }
     };
 
     set("sous-total", sousTotal);
-    set("frais-livraison", livraison);
     set("montant-reduction", reduction);
     set("total-panier", total);
 
@@ -518,6 +552,17 @@ function mettreAJourPanier() {
 function retirerPanier(i) {
 
     panier.splice(i, 1);
+
+    if (panier.length === 0) {
+
+        promoAppliquee = null;
+
+        const message = document.getElementById("message-promo");
+
+        if (message) {
+            message.textContent = "";
+        }
+    }
 
     mettreAJourPanier();
 
@@ -550,8 +595,6 @@ function afficherPanier() {
     window.scrollTo(0, 0);
 
     document.body.style.overflow = "hidden";
-
-    // Toujours afficher VALIDЕR à l'ouverture du panier
 
     let btnPayer = document.querySelector(
         'button[onclick*="payerCommande"]'
@@ -612,34 +655,97 @@ function fermerConditions() {
 // 12. CODE PROMOTIONNEL
 // ================================================
 
-function appliquerPromo() {
+async function appliquerPromo() {
 
-    let champCode = document.getElementById("code-promo");
-
-    let msg = document.getElementById("message-promo");
+    const champCode = document.getElementById("code-promo");
+    const msg = document.getElementById("message-promo");
 
     if (!champCode || !msg) return;
 
-    let code = champCode.value.trim().toUpperCase();
+    const code = champCode.value.trim().toUpperCase();
 
-    if (code === "ABLAVI10") {
+    if (!code) {
+        msg.textContent = "Saisis un code promotionnel.";
+        msg.style.color = "red";
+        return;
+    }
 
-        promoAppliquee = 0.10;
+    if (panier.length === 0) {
+        msg.textContent = "Ajoute d'abord un produit au panier.";
+        msg.style.color = "red";
+        return;
+    }
 
-        msg.textContent = "Promo -10% appliquée !";
+    msg.textContent = "Vérification du code...";
+    msg.style.color = "#666";
+
+    try {
+
+        const reponsePromo = await fetch(API, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+
+            body: JSON.stringify({
+                type: "verifierPromo",
+                code: code
+            })
+        });
+
+        const resultat = await reponsePromo.json();
+
+        if (!reponsePromo.ok || !resultat.ok) {
+            throw new Error(
+                resultat.error || "Impossible de vérifier ce code."
+            );
+        }
+
+        promoAppliquee = resultat.promotion;
+
+        let dateExpirationTexte = "";
+
+        if (promoAppliquee.dateExpiration) {
+
+            const morceaux = promoAppliquee.dateExpiration.split("-");
+
+            if (morceaux.length === 3) {
+                dateExpirationTexte =
+                    morceaux[2] + "/" +
+                    morceaux[1] + "/" +
+                    morceaux[0];
+            }
+        }
+
+        msg.textContent =
+            promoAppliquee.type === "pourcent"
+                ? "Code valide ! Réduction de " +
+                  promoAppliquee.valeur + " % appliquée."
+                : "Code valide ! Réduction de " +
+                  Number(promoAppliquee.valeur).toLocaleString("fr-FR") +
+                  " F CFA appliquée.";
+
+        if (dateExpirationTexte) {
+            msg.textContent +=
+                " Valable jusqu'au " + dateExpirationTexte + " inclus.";
+        }
 
         msg.style.color = "green";
 
-    } else {
+        mettreAJourPanier();
 
-        promoAppliquee = 0;
+    } catch (erreur) {
 
-        msg.textContent = "Code invalide";
+        promoAppliquee = null;
+
+        msg.textContent = erreur.message || "Code invalide.";
 
         msg.style.color = "red";
-    }
 
-    mettreAJourPanier();
+        mettreAJourPanier();
+    }
 }
 
 // ================================================
@@ -737,7 +843,7 @@ function afficherConfirmationCommande(commande) {
                 </div>
 
                 <h2 style="
-                    color:#219653;
+                    color:#75415f;
                     margin:0 0 8px;
                     font-size:24px;
                 ">
@@ -750,8 +856,8 @@ function afficherConfirmationCommande(commande) {
             </div>
 
             <div style="
-                background:#fff3f8;
-                border:1px dashed #ff69b4;
+                background:#f8edf3;
+                border:1px dashed #75415f;
                 border-radius:12px;
                 padding:15px;
                 text-align:center;
@@ -763,7 +869,7 @@ function afficherConfirmationCommande(commande) {
 
                 <strong style="
                     display:block;
-                    color:#c13d7c;
+                    color:#75415f;
                     font-size:24px;
                     margin-top:7px;
                     word-break:break-all;
@@ -817,12 +923,33 @@ function afficherConfirmationCommande(commande) {
                     <span>${echapperHTML(commande.paiement)}</span>
                 </p>
 
+                ${Number(commande.reduction) > 0 ? `
+                    <p style="
+                        display:flex;
+                        justify-content:space-between;
+                        gap:10px;
+                    ">
+                        <strong>Sous-total :</strong>
+                        <span>${Number(commande.sousTotal).toLocaleString("fr-FR")} F CFA</span>
+                    </p>
+
+                    <p style="
+                        display:flex;
+                        justify-content:space-between;
+                        gap:10px;
+                        color:green;
+                    ">
+                        <strong>Réduction (${echapperHTML(commande.codePromo)}) :</strong>
+                        <span>- ${Number(commande.reduction).toLocaleString("fr-FR")} F CFA</span>
+                    </p>
+                ` : ""}
+
                 <p style="
                     display:flex;
                     justify-content:space-between;
                     gap:10px;
                     font-size:19px;
-                    color:#c13d7c;
+                    color:#75415f;
                 ">
                     <strong>TOTAL :</strong>
                     <strong>${Number(commande.total).toLocaleString("fr-FR")} F CFA</strong>
@@ -856,7 +983,7 @@ function afficherConfirmationCommande(commande) {
                     width:100%;
                     margin-top:20px;
                     padding:14px;
-                    background:#ff69b4;
+                    background:#75415f;
                     color:white;
                     border:none;
                     border-radius:9px;
@@ -975,11 +1102,35 @@ async function payerCommande() {
 
         if (messagePaiement) {
             messagePaiement.textContent =
-                "Remplis ton nom, ton numéro et ta commune.";
+                "Remplis ton nom, ton numéro et ton lieu de livraison.";
         }
 
         return;
     }
+
+    // Vérification des 10 chiffres uniquement
+
+    let telephoneNormalise = normaliserTelephoneCI(tel);
+
+    if (!telephoneNormalise) {
+
+        if (messagePaiement) {
+            messagePaiement.textContent =
+                "Numéro invalide. Saisis les 10 chiffres de ton numéro.";
+            messagePaiement.style.color = "red";
+        }
+
+        alert("Saisis uniquement les 10 chiffres de ton numéro WhatsApp.");
+
+        champTel.focus();
+
+        return;
+    }
+
+    // On transmet uniquement les 10 chiffres à Code.gs.
+    // Le préfixe +225 sera ajouté côté serveur.
+
+    tel = telephoneNormalise;
 
     if (!champConditions.checked) {
 
@@ -1006,11 +1157,10 @@ async function payerCommande() {
 
         let total = Number(
             document.getElementById("total-panier")?.textContent
+                .replace(/\s/g, "")
         ) || 0;
 
         let idCmd = "ABL" + Date.now();
-
-        // Références commerciales réelles
 
         let numeroProduit = panier.map(p => {
             return String(p.reference).trim() + " x" + p.qte;
@@ -1019,8 +1169,6 @@ async function payerCommande() {
         let produitsTxt = panier.map(p =>
             p.nom + " x" + p.qte
         ).join(", ");
-
-        // Envoyer les identifiants et quantités au serveur.
 
         let articles = panier.map(p => ({
             id: String(p.id),
@@ -1058,12 +1206,14 @@ async function payerCommande() {
 
                 total: total,
 
+                codePromo: promoAppliquee
+                    ? promoAppliquee.code
+                    : "",
+
                 paiement: paiement,
 
                 adresse: commune
-
             })
-
         });
 
         const resultat = await reponseCommande.json();
@@ -1077,8 +1227,6 @@ async function payerCommande() {
             );
         }
 
-        // Préparer les informations de confirmation
-
         let commandeConfirmee = {
 
             idCommande: resultat.idCommande || idCmd,
@@ -1091,6 +1239,12 @@ async function payerCommande() {
 
             paiement: resultat.paiement || paiement,
 
+            sousTotal: resultat.sousTotal ?? total,
+
+            reduction: resultat.reduction ?? 0,
+
+            codePromo: resultat.codePromo || "",
+
             total: resultat.total ?? total,
 
             date: resultat.date || new Date().toISOString(),
@@ -1098,37 +1252,39 @@ async function payerCommande() {
             articles: Array.isArray(resultat.articles)
                 ? resultat.articles
                 : articles
-
         };
 
         // Vider le panier après confirmation du serveur
 
         panier = [];
 
-        promoAppliquee = 0;
+        promoAppliquee = null;
 
         quantites = {};
+
+        const champCode = document.getElementById("code-promo");
+        const messageCode = document.getElementById("message-promo");
+
+        if (champCode) {
+            champCode.value = "";
+        }
+
+        if (messageCode) {
+            messageCode.textContent = "";
+        }
 
         mettreAJourPanier();
 
         afficherProduits();
 
-        // Fermer le panier
-
         fermerPanier();
 
-        // Afficher le récapitulatif au client
-
         afficherConfirmationCommande(commandeConfirmee);
-
-        // Réinitialiser le formulaire
 
         champNom.value = "";
         champTel.value = "";
         champCommune.value = "";
         champConditions.checked = false;
-
-        // Recharger les stocks réellement enregistrés dans Google Sheets
 
         await chargerProduits();
 
@@ -1155,8 +1311,6 @@ async function payerCommande() {
         if (btnPayer) {
 
             btnPayer.disabled = false;
-
-            // Le bouton reprend toujours le texte VALIDЕR
 
             btnPayer.textContent = "VALIDER";
         }
