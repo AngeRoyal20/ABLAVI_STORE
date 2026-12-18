@@ -544,3 +544,34 @@ button {
     display: none;
   }
 }
+
+/* =========================================
+   CORRECTION FORMULAIRE MOT DE PASSE
+========================================= */
+
+#reset-password-form {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  pointer-events: auto;
+}
+
+#reset-password-form input,
+#reset-password-form button {
+  position: relative;
+  z-index: 11;
+  pointer-events: auto;
+}
+
+#reset-password-form button {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+#btn-mot-de-passe-oublie {
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+  cursor: pointer;
+}
