@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -27,9 +27,57 @@
       autocomplete="current-password"
     >
 
-    <button onclick="verifierMdp()" class="btn-entrer">
+    <button
+      type="button"
+      onclick="verifierMdp()"
+      class="btn-entrer"
+    >
       Se connecter
     </button>
+
+    <!-- MOT DE PASSE OUBLIÉ -->
+    <button
+      type="button"
+      onclick="motDePasseOublie()"
+      class="btn-entrer"
+      style="margin-top:12px; background:transparent; color:#75415f; border:1px solid #75415f;"
+    >
+      Mot de passe oublié ?
+    </button>
+
+    <!-- FORMULAIRE NOUVEAU MOT DE PASSE -->
+    <div
+      id="reset-password-form"
+      style="display:none; margin-top:25px;"
+    >
+      <h3>Nouveau mot de passe</h3>
+
+      <label for="nouveau-mdp">Nouveau mot de passe</label>
+      <input
+        type="password"
+        id="nouveau-mdp"
+        class="input-mdp"
+        placeholder="Saisir le nouveau mot de passe"
+        autocomplete="new-password"
+      >
+
+      <label for="confirmer-mdp">Confirmer le mot de passe</label>
+      <input
+        type="password"
+        id="confirmer-mdp"
+        class="input-mdp"
+        placeholder="Confirmer le nouveau mot de passe"
+        autocomplete="new-password"
+      >
+
+      <button
+        type="button"
+        onclick="changerMotDePasse()"
+        class="btn-entrer"
+      >
+        Enregistrer le nouveau mot de passe
+      </button>
+    </div>
 
     <p class="login-footer">Administration sécurisée</p>
   </section>
@@ -53,7 +101,11 @@
           ↗ Voir la boutique
         </a>
 
-        <button onclick="deconnexion()" class="btn-deconnexion">
+        <button
+          type="button"
+          onclick="deconnexion()"
+          class="btn-deconnexion"
+        >
           Déconnexion
         </button>
       </div>
@@ -63,35 +115,53 @@
     <!-- NAVIGATION -->
     <nav class="navigation">
 
-      <button class="onglet onglet-btn actif"
-        onclick="montrerOnglet('dashboard', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn actif"
+        onclick="montrerOnglet('dashboard', this)"
+      >
         <span>▦</span> Tableau de bord
       </button>
 
-      <button class="onglet onglet-btn"
-        onclick="montrerOnglet('stock', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('stock', this)"
+      >
         <span>▣</span> Stock
       </button>
 
-      <button class="onglet onglet-btn"
-        onclick="montrerOnglet('commandes', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('commandes', this)"
+      >
         <span>🛍</span> Commandes
         (<span id="nb-commandes">0</span>)
       </button>
 
-      <button class="onglet onglet-btn"
-        onclick="montrerOnglet('historique', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('historique', this)"
+      >
         <span>📚</span> Historique
         (<span id="nb-historique">0</span>)
       </button>
 
-      <button class="onglet onglet-btn"
-        onclick="montrerOnglet('ajout', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('ajout', this)"
+      >
         <span>＋</span> Ajouter un produit
       </button>
 
-      <button class="onglet onglet-btn"
-        onclick="montrerOnglet('promos', this)">
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('promos', this)"
+      >
         <span>◇</span> Promotions
       </button>
 
@@ -364,7 +434,11 @@
 
           </div>
 
-          <button onclick="ajouterProduit()" class="btn-ajouter-produit">
+          <button
+            type="button"
+            onclick="ajouterProduit()"
+            class="btn-ajouter-produit"
+          >
             ＋ Ajouter le produit
           </button>
 
@@ -443,7 +517,11 @@
 
           </div>
 
-          <button onclick="creerPromo()" class="btn-creer-promo">
+          <button
+            type="button"
+            onclick="creerPromo()"
+            class="btn-creer-promo"
+          >
             ✦ Créer le code promotionnel
           </button>
 
@@ -470,6 +548,11 @@
 
   </div>
 
+
+  <!-- BIBLIOTHÈQUE SUPABASE -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- JAVASCRIPT ADMINISTRATION -->
   <script src="admin.js"></script>
 
 </body>
