@@ -1,8 +1,9 @@
 
-/* =========================================================
-   ABLAVI STORE - ADMINISTRATION SUPABASE
-   Version complète
-   ========================================================= */
+// =========================================================
+// ABLAVI STORE - ADMINISTRATION SUPABASE
+// VERSION CORRIGÉE
+// =========================================================
+
 
 // =========================================================
 // 1. CONFIGURATION SUPABASE
@@ -14,10 +15,15 @@ const SUPABASE_KEY = "sb_publishable_Yd9PA2-SctiKrXtT345dNA_yF6ru2Gm";
 
 const EMAIL_ADMIN = "angeroyal20@gmail.com";
 
+// Adresse exacte de la page d'administration sur GitHub Pages
+const URL_RECUPERATION =
+    "https://angeroyal20.github.io/ABLAVI_STORE/admin.html";
+
 const db = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
+
 
 // =========================================================
 // 2. VARIABLES
@@ -30,6 +36,8 @@ let promotions = [];
 let avis = [];
 
 let sessionAdmin = null;
+let recuperationEnCours = false;
+
 
 // =========================================================
 // 3. OUTILS GÉNÉRAUX
@@ -46,7 +54,7 @@ function afficherMessage(message) {
 function afficherErreur(message, erreur) {
     console.error(message, erreur);
 
-    let detail = erreur?.message || "Erreur inconnue.";
+    const detail = erreur?.message || "Erreur inconnue.";
 
     afficherMessage(message + "\n\nDétail : " + detail);
 }
@@ -85,6 +93,7 @@ function afficherVide(texte) {
     return `<p class="zone-vide">${echapperHTML(texte)}</p>`;
 }
 
+
 // =========================================================
 // 4. VÉRIFICATION ADMINISTRATEUR
 // =========================================================
@@ -107,6 +116,7 @@ async function verifierAdministrateur(user) {
 
     return true;
 }
+
 
 // =========================================================
 // 5. CONNEXION
@@ -148,11 +158,20 @@ async function verifierMdp() {
     }
 }
 
+
 // =========================================================
 // 6. OUVERTURE DE L'ADMINISTRATION
 // =========================================================
 
 async function ouvrirAdministration() {
+
+    // Ne jamais ouvrir le tableau de bord pendant
+    // une procédure de récupération de mot de passe.
+
+    if (recuperationEnCours) {
+        afficherFormulaireNouveauMdp();
+        return;
+    }
 
     if (element("login")) {
         element("login").style.display = "none";
@@ -164,6 +183,7 @@ async function ouvrirAdministration() {
 
     await chargerTout();
 }
+
 
 // =========================================================
 // 7. DÉCONNEXION
@@ -188,6 +208,7 @@ async function deconnexion() {
     }
 }
 
+
 // =========================================================
 // 8. MOT DE PASSE OUBLIÉ
 // =========================================================
@@ -207,22 +228,23 @@ async function motDePasseOublie() {
         const { error } = await db.auth.resetPasswordForEmail(
             EMAIL_ADMIN,
             {
-                redirectTo:
-                    window.location.origin +
-                    window.location.pathname
+                redirectTo: URL_RECUPERATION
             }
         );
 
         if (error) throw error;
 
         afficherMessage(
-            "Demande envoyée.\n\n" +
-            "Consulte ta boîte Gmail : " +
+            "Demande envoyée avec succès.\n\n" +
+            "Un lien de récupération a été demandé pour :\n" +
             EMAIL_ADMIN +
-            "\n\nPense également à vérifier les courriers indésirables."
+            "\n\n" +
+            "Consulte ta boîte Gmail et tes courriers indésirables."
         );
 
     } catch (erreur) {
+
+        console.error("Erreur récupération du mot de passe :", erreur);
 
         afficherErreur(
             "Impossible d'envoyer le lien de récupération.",
@@ -232,30 +254,55 @@ async function motDePasseOublie() {
     }
 }
 
+
 // =========================================================
 // 9. AFFICHER LE FORMULAIRE DE NOUVEAU MOT DE PASSE
 // =========================================================
 
 function afficherFormulaireNouveauMdp() {
 
+    recuperationEnCours = true;
+
     const formulaire = element("reset-password-form");
 
-    if (formulaire) {
-        formulaire.style.display = "block";
+    if (!formulaire) {
+        afficherMessage(
+            "Le formulaire de nouveau mot de passe est introuvable dans admin.html."
+        );
+        return;
     }
 
+    // Afficher le formulaire
+    formulaire.style.display = "block";
+
+    // Garder la zone de connexion visible
     if (element("login")) {
         element("login").style.display = "block";
     }
 
+    // Masquer l'administration
     if (element("admin")) {
         element("admin").classList.add("admin-cache");
     }
 
-    afficherMessage(
-        "Tu peux maintenant saisir ton nouveau mot de passe."
-    );
+    // Réinitialiser les champs
+    if (element("nouveau-mdp")) {
+        element("nouveau-mdp").value = "";
+    }
+
+    if (element("confirmer-mdp")) {
+        element("confirmer-mdp").value = "";
+    }
+
+    // Faire défiler jusqu'au formulaire
+    formulaire.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+    console.log("Formulaire de récupération affiché.");
 }
+
 
 // =========================================================
 // 10. MODIFIER LE MOT DE PASSE
@@ -263,8 +310,25 @@ function afficherFormulaireNouveauMdp() {
 
 async function changerMotDePasse() {
 
-    const nouveau = element("nouveau-mdp").value;
-    const confirmation = element("confirmer-mdp").value;
+    const champNouveau = element("nouveau-mdp");
+    const champConfirmation = element("confirmer-mdp");
+
+    if (!champNouveau || !champConfirmation) {
+        afficherMessage(
+            "Impossible de trouver les champs du nouveau mot de passe."
+        );
+        return;
+    }
+
+    const nouveau = champNouveau.value;
+    const confirmation = champConfirmation.value;
+
+    if (!nouveau || !confirmation) {
+        afficherMessage(
+            "Remplis les deux champs du mot de passe."
+        );
+        return;
+    }
 
     if (nouveau.length < 8) {
         afficherMessage(
@@ -282,21 +346,25 @@ async function changerMotDePasse() {
 
     try {
 
-        const { error } = await db.auth.updateUser({
+        const { data, error } = await db.auth.updateUser({
             password: nouveau
         });
 
         if (error) throw error;
 
         afficherMessage(
-            "Ton mot de passe a été modifié avec succès."
+            "Ton mot de passe a été modifié avec succès.\n\n" +
+            "Tu peux maintenant te connecter avec ton nouveau mot de passe."
         );
 
+        // Fermer la session après la modification
         await db.auth.signOut();
 
-        window.location.href =
-            window.location.origin +
-            window.location.pathname;
+        sessionAdmin = null;
+        recuperationEnCours = false;
+
+        // Retourner à la page d'administration
+        window.location.href = URL_RECUPERATION;
 
     } catch (erreur) {
 
@@ -308,6 +376,7 @@ async function changerMotDePasse() {
     }
 }
 
+
 // =========================================================
 // 11. VÉRIFIER LA SESSION AU DÉMARRAGE
 // =========================================================
@@ -315,6 +384,26 @@ async function changerMotDePasse() {
 async function verifierSession() {
 
     try {
+
+        // Si le lien contient un type=recovery,
+        // afficher le formulaire de récupération.
+
+        const fragment = window.location.hash;
+
+        const parametresURL = new URLSearchParams(
+            fragment.replace(/^#/, "")
+        );
+
+        const typeURL = parametresURL.get("type");
+
+        if (typeURL === "recovery") {
+            recuperationEnCours = true;
+        }
+
+        if (recuperationEnCours) {
+            afficherFormulaireNouveauMdp();
+            return;
+        }
 
         const { data, error } = await db.auth.getSession();
 
@@ -324,7 +413,10 @@ async function verifierSession() {
 
         if (session) {
 
-            const { data: userData } = await db.auth.getUser();
+            const { data: userData, error: userError } =
+                await db.auth.getUser();
+
+            if (userError) throw userError;
 
             if (userData.user) {
 
@@ -358,6 +450,7 @@ async function verifierSession() {
     }
 }
 
+
 // =========================================================
 // 12. CHARGEMENT DE TOUTES LES DONNÉES
 // =========================================================
@@ -386,6 +479,7 @@ async function chargerTout() {
     }
 }
 
+
 // =========================================================
 // 13. CHARGEMENT DES PRODUITS
 // =========================================================
@@ -403,6 +497,7 @@ async function chargerProduits() {
 
     afficherProduits();
 }
+
 
 // =========================================================
 // 14. AFFICHAGE DES PRODUITS
@@ -463,6 +558,7 @@ function afficherProduits() {
     }
 }
 
+
 // =========================================================
 // 15. MODIFICATION DU STOCK
 // =========================================================
@@ -517,6 +613,7 @@ async function modifierStock(id) {
     }
 }
 
+
 // =========================================================
 // 16. GÉNÉRATION AUTOMATIQUE DE RÉFÉRENCE
 // =========================================================
@@ -537,6 +634,7 @@ function genererReference() {
 
     return reference;
 }
+
 
 // =========================================================
 // 17. AJOUTER UN PRODUIT
@@ -644,6 +742,7 @@ async function ajouterProduit() {
     }
 }
 
+
 // =========================================================
 // 18. CHARGEMENT DES COMMANDES
 // =========================================================
@@ -671,6 +770,7 @@ async function chargerCommandes() {
 
     afficherCommandes();
 }
+
 
 // =========================================================
 // 19. AFFICHAGE DES COMMANDES
@@ -781,6 +881,7 @@ function afficherCommandes() {
         `).join("");
 }
 
+
 // =========================================================
 // 20. MODIFICATION DU STATUT D'UNE COMMANDE
 // =========================================================
@@ -836,6 +937,7 @@ async function changerStatutCommande(id, statut) {
     }
 }
 
+
 // =========================================================
 // 21. CHARGEMENT DE L'HISTORIQUE
 // =========================================================
@@ -853,6 +955,7 @@ async function chargerHistorique() {
 
     afficherHistorique();
 }
+
 
 // =========================================================
 // 22. AFFICHAGE DE L'HISTORIQUE
@@ -928,6 +1031,7 @@ function afficherHistorique() {
         `).join("");
 }
 
+
 // =========================================================
 // 23. CHARGEMENT DES PROMOTIONS
 // =========================================================
@@ -945,6 +1049,7 @@ async function chargerPromotions() {
 
     afficherPromotions();
 }
+
 
 // =========================================================
 // 24. AFFICHAGE DES PROMOTIONS
@@ -964,7 +1069,8 @@ function afficherPromotions() {
         promotions.map(p => {
 
             const expiree =
-                p.date_expiration < new Date().toISOString().slice(0, 10);
+                p.date_expiration <
+                new Date().toISOString().slice(0, 10);
 
             return `
 
@@ -1012,6 +1118,7 @@ function afficherPromotions() {
 
         }).join("");
 }
+
 
 // =========================================================
 // 25. CRÉATION D'UNE PROMOTION
@@ -1097,6 +1204,7 @@ async function creerPromo() {
     }
 }
 
+
 // =========================================================
 // 26. ACTIVER / DÉSACTIVER UNE PROMOTION
 // =========================================================
@@ -1130,6 +1238,7 @@ async function changerEtatPromo(id, actif) {
     }
 }
 
+
 // =========================================================
 // 27. CHARGEMENT DES AVIS
 // =========================================================
@@ -1147,6 +1256,7 @@ async function chargerAvis() {
 
     afficherAvis();
 }
+
 
 // =========================================================
 // 28. AFFICHAGE DES AVIS
@@ -1233,6 +1343,7 @@ function afficherAvis() {
         `).join("");
 }
 
+
 // =========================================================
 // 29. MODÉRATION DES AVIS
 // =========================================================
@@ -1276,6 +1387,7 @@ async function modifierStatutAvis(id, statut) {
 
     }
 }
+
 
 // =========================================================
 // 30. TABLEAU DE BORD
@@ -1325,6 +1437,7 @@ function actualiserDashboard() {
 
     afficherDernieresCommandes();
 }
+
 
 // =========================================================
 // 31. PRODUIT LE PLUS VENDU
@@ -1378,6 +1491,7 @@ function afficherTopProduit() {
     `;
 }
 
+
 // =========================================================
 // 32. DERNIÈRES COMMANDES
 // =========================================================
@@ -1422,6 +1536,7 @@ function afficherDernieresCommandes() {
         `).join("");
 }
 
+
 // =========================================================
 // 33. NAVIGATION ENTRE LES ONGLETS
 // =========================================================
@@ -1448,21 +1563,30 @@ function montrerOnglet(nom, bouton) {
 
 }
 
+
 // =========================================================
 // 34. ÉCOUTE DES ÉVÉNEMENTS SUPABASE
 // =========================================================
 
 db.auth.onAuthStateChange((event, session) => {
 
+    console.log("Événement Supabase :", event);
+
     if (event === "PASSWORD_RECOVERY") {
+
+        recuperationEnCours = true;
+
+        // Ne pas effectuer d'opérations Supabase directement
+        // dans le callback d'authentification.
 
         setTimeout(() => {
             afficherFormulaireNouveauMdp();
-        }, 0);
+        }, 100);
 
     }
 
 });
+
 
 // =========================================================
 // 35. INITIALISATION
@@ -1486,6 +1610,7 @@ document.addEventListener("DOMContentLoaded", () => {
     verifierSession();
 
 });
+
 
 // =========================================================
 // 36. FONCTIONS ACCESSIBLES DEPUIS LE HTML
