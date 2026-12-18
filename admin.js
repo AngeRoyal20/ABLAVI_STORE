@@ -1,1206 +1,1508 @@
 
+/* =========================================================
+   ABLAVI STORE - ADMINISTRATION SUPABASE
+   Version complète
+   ========================================================= */
 
-const API = "https://script.google.com/macros/s/AKfycbyv3i73OJKj3F468a4BkvkYGqfTaxjdaPYD-Hy1DKWkUHwVoPsk5NX-MjrxJZ7zXb57/exec";
+// =========================================================
+// 1. CONFIGURATION SUPABASE
+// =========================================================
 
+const SUPABASE_URL = "https://icghxetfojzcgracksil.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_Yd9PA2-SctiKrXtT345dNA_yF6ru2Gm";
+
+const EMAIL_ADMIN = "angeroyal20@gmail.com";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// =========================================================
+// 2. VARIABLES
+// =========================================================
 
 let produits = [];
 let commandes = [];
 let historique = [];
 let promotions = [];
+let avis = [];
 
-// ================================================
-// 1. COMMUNICATION AVEC GOOGLE APPS SCRIPT
-// ================================================
+let sessionAdmin = null;
 
-async function envoyerRequete(donnees) {
-  const reponseServeur = await fetch(API, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
-    body: JSON.stringify(donnees)
-  });
+// =========================================================
+// 3. OUTILS GÉNÉRAUX
+// =========================================================
 
-  if (!reponseServeur.ok) {
-    throw new Error("Erreur HTTP : " + reponseServeur.status);
-  }
-
-  return await reponseServeur.json();
+function element(id) {
+    return document.getElementById(id);
 }
 
-// ================================================
-// 2. CONNEXION ADMINISTRATEUR
-// ================================================
+function afficherMessage(message) {
+    alert(message);
+}
 
-async function verifierMdp() {
-  const champ = document.getElementById("mdp");
-  const motDePasse = champ.value.trim();
+function afficherErreur(message, erreur) {
+    console.error(message, erreur);
 
-  if (!motDePasse) {
-    alert("Veuillez saisir votre mot de passe.");
-    return;
-  }
+    let detail = erreur?.message || "Erreur inconnue.";
 
-  try {
-    const resultat = await envoyerRequete({
-      type: "adminLogin",
-      password: motDePasse
+    afficherMessage(message + "\n\nDétail : " + detail);
+}
+
+function echapperHTML(valeur) {
+    return String(valeur ?? "").replace(/[&<>"']/g, caractere => {
+        const correspondances = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return correspondances[caractere];
     });
-
-    if (!resultat.ok) {
-      alert(resultat.error || "Mot de passe incorrect.");
-      return;
-    }
-
-    sessionStorage.setItem("tokenABLAVI", resultat.token);
-
-    document.getElementById("login").style.display = "none";
-    document.getElementById("admin").classList.remove("admin-cache");
-
-    champ.value = "";
-
-    await chargerTout();
-
-  } catch (erreur) {
-    console.error(erreur);
-    alert("Impossible de contacter le serveur. Vérifiez votre connexion.");
-  }
-}
-
-// ================================================
-// 3. DÉCONNEXION
-// ================================================
-
-function deconnexion() {
-  sessionStorage.removeItem("tokenABLAVI");
-
-  produits = [];
-  commandes = [];
-  historique = [];
-  promotions = [];
-
-  document.getElementById("admin").classList.add("admin-cache");
-  document.getElementById("login").style.display = "block";
-
-  const champ = document.getElementById("mdp");
-
-  if (champ) {
-    champ.value = "";
-  }
-}
-
-// ================================================
-// 4. CHARGEMENT DES DONNÉES
-// ================================================
-
-async function chargerTout() {
-  const token = sessionStorage.getItem("tokenABLAVI");
-
-  if (!token) {
-    deconnexion();
-    return;
-  }
-
-  try {
-    const data = await envoyerRequete({
-      type: "adminData",
-      token: token
-    });
-
-    if (!data.ok) {
-      alert(data.error || "Session expirée.");
-      deconnexion();
-      return;
-    }
-
-    produits = data.produits || [];
-    commandes = data.commandes || [];
-    historique = data.historique || [];
-    promotions = data.promotions || [];
-
-    afficherDashboard();
-    afficherCommandes();
-    afficherHistorique();
-    afficherStock();
-    afficherProduitsAjoutes();
-    afficherPromos();
-
-  } catch (erreur) {
-    console.error("Erreur de chargement :", erreur);
-    alert("Erreur lors du chargement des données.");
-  }
-}
-
-// ================================================
-// 5. OUTILS D'AFFICHAGE
-// ================================================
-
-function securiserTexte(texte) {
-  return String(texte ?? "").replace(/[&<>"']/g, caractere => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[caractere]);
 }
 
 function formaterPrix(prix) {
-  return (Number(prix) || 0).toLocaleString("fr-FR") + " F";
+    return Number(prix || 0).toLocaleString("fr-FR") + " F";
 }
 
-function lienImageSecurise(url) {
-  try {
-    const adresse = new URL(String(url || ""));
+function formaterDate(date) {
+    if (!date) return "Non renseignée";
 
-    if (
-      adresse.protocol === "https:" ||
-      adresse.protocol === "http:"
-    ) {
-      return adresse.href;
+    return new Date(date).toLocaleDateString("fr-FR");
+}
+
+function formaterDateHeure(date) {
+    if (!date) return "Non renseignée";
+
+    return new Date(date).toLocaleString("fr-FR");
+}
+
+function afficherVide(texte) {
+    return `<p class="zone-vide">${echapperHTML(texte)}</p>`;
+}
+
+// =========================================================
+// 4. VÉRIFICATION ADMINISTRATEUR
+// =========================================================
+
+async function verifierAdministrateur(user) {
+
+    const { data, error } = await db
+        .from("administrateurs")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+        throw new Error(
+            "Ce compte ne possède pas les autorisations administrateur."
+        );
     }
 
-  } catch (erreur) {
-    return "";
-  }
-
-  return "";
+    return true;
 }
 
-// Formater une date YYYY-MM-DD sans décalage de fuseau horaire.
+// =========================================================
+// 5. CONNEXION
+// =========================================================
 
-function formaterDateExpiration(dateISO) {
-  if (!dateISO) {
-    return "Non renseignée";
-  }
+async function verifierMdp() {
 
-  const correspondance = String(dateISO).match(
-    /^(\d{4})-(\d{2})-(\d{2})$/
-  );
+    const champ = element("mdp");
 
-  if (!correspondance) {
-    return "Date invalide";
-  }
-
-  return correspondance[3] + "/" +
-    correspondance[2] + "/" +
-    correspondance[1];
-}
-
-// Obtenir la date locale au format YYYY-MM-DD.
-
-function obtenirDateDuJour() {
-  const maintenant = new Date();
-
-  const annee = maintenant.getFullYear();
-  const mois = String(maintenant.getMonth() + 1).padStart(2, "0");
-  const jour = String(maintenant.getDate()).padStart(2, "0");
-
-  return annee + "-" + mois + "-" + jour;
-}
-
-// ================================================
-// 6. TABLEAU DE BORD
-// ================================================
-
-function afficherDashboard() {
-
-  const epuises = produits.filter(
-    p => Number(p.stock) <= 0
-  ).length;
-
-  const totalVentes = historique.reduce(
-    (total, commande) =>
-      total + (Number(commande.total) || 0),
-    0
-  );
-
-  const set = (id, valeur) => {
-    const element = document.getElementById(id);
-
-    if (element) {
-      element.textContent = valeur;
-    }
-  };
-
-  set("dash-ventes", formaterPrix(totalVentes));
-  set("dash-commandes", commandes.length);
-  set("dash-produits", produits.length);
-  set("dash-epuises", epuises);
-
-  set("nb-commandes", commandes.length);
-
-  set(
-    "nb-commandes-section",
-    commandes.length + " commande(s)"
-  );
-
-  set("nb-historique", historique.length);
-
-  set(
-    "nb-historique-section",
-    historique.length + (
-      historique.length > 1
-        ? " commandes livrées"
-        : " commande livrée"
-    )
-  );
-
-  afficherProduitPlusVendu();
-
-  const zone = document.getElementById("dernieres-commandes");
-
-  if (zone) {
-    zone.innerHTML = commandes.length
-      ? commandes.slice(-3).reverse().map(c => `
-          <div class="carte">
-            <b>${securiserTexte(c.idCommande)}</b>
-            <br>
-            Client : ${securiserTexte(c.nomClient)}
-            <br>
-            Total : <b>${formaterPrix(c.total)}</b>
-          </div>
-        `).join("")
-      : "<p>Aucune commande en cours.</p>";
-  }
-}
-
-// ================================================
-// 7. PRODUIT LE PLUS VENDU
-// ================================================
-
-function afficherProduitPlusVendu() {
-
-  const zone = document.getElementById("top-produit");
-
-  if (!zone) return;
-
-  const ventesProduits = {};
-
-  historique.forEach(commande => {
-
-    const contenu = commande.produits || "";
-
-    const articles = Array.isArray(contenu)
-      ? contenu
-      : String(contenu).split(",");
-
-    articles.forEach(article => {
-
-      const texte = String(article).trim();
-
-      if (!texte) return;
-
-      const correspondance = texte.match(
-        /^(.*?)\s+x\s*(\d+)\s*$/i
-      );
-
-      let nom;
-      let quantite;
-
-      if (correspondance) {
-        nom = correspondance[1].trim();
-        quantite = Number(correspondance[2]);
-      } else {
-        nom = texte;
-        quantite = 1;
-      }
-
-      if (!nom || !quantite || quantite <= 0) return;
-
-      const cle = nom.toLowerCase();
-
-      if (!ventesProduits[cle]) {
-        ventesProduits[cle] = {
-          nom: nom,
-          quantite: 0
-        };
-      }
-
-      ventesProduits[cle].quantite += quantite;
-    });
-  });
-
-  const classement = Object.values(ventesProduits)
-    .sort((a, b) => b.quantite - a.quantite);
-
-  if (classement.length === 0) {
-    zone.innerHTML = "<p>Aucune vente livrée pour le moment.</p>";
-    return;
-  }
-
-  const meilleur = classement[0];
-
-  zone.innerHTML = `
-    <div class="carte">
-      <h3>🏆 ${securiserTexte(meilleur.nom)}</h3>
-      <p>
-        Quantité vendue :
-        <b>${meilleur.quantite}</b>
-      </p>
-      <p>Produit le plus vendu de la boutique.</p>
-    </div>
-  `;
-}
-
-// ================================================
-// 8. AFFICHAGE DES COMMANDES EN COURS
-// ================================================
-
-function afficherCommandes() {
-
-  const zone = document.getElementById("liste-commandes");
-
-  if (!zone) return;
-
-  if (!commandes.length) {
-    zone.innerHTML = "<p>Aucune commande en attente.</p>";
-    return;
-  }
-
-  zone.innerHTML = commandes.map(c => `
-
-    <div class="carte">
-
-      <b>${securiserTexte(c.idCommande)}</b>
-      -
-      ${securiserTexte(c.nomClient)}
-
-      <br>
-
-      Téléphone :
-      ${securiserTexte(c.telephone || "Non renseigné")}
-
-      <br>
-
-      Produits :
-      ${securiserTexte(c.produits)}
-
-      <br>
-
-      Total :
-      <b>${formaterPrix(c.total)}</b>
-
-      <br>
-
-      Paiement :
-      ${securiserTexte(c.paiement)}
-
-      <br>
-
-      Livraison :
-      ${securiserTexte(c.adresse)}
-
-      <br>
-
-      Statut :
-      ${securiserTexte(c.statut)}
-
-    </div>
-
-  `).join("");
-}
-
-// ================================================
-// 9. AFFICHAGE DE L'HISTORIQUE
-// ================================================
-
-function afficherHistorique() {
-
-  const zone = document.getElementById("liste-historique");
-
-  if (!zone) return;
-
-  const compteur = historique.length;
-
-  const nb = document.getElementById("nb-historique");
-  const nbSection = document.getElementById("nb-historique-section");
-
-  if (nb) {
-    nb.textContent = compteur;
-  }
-
-  if (nbSection) {
-    nbSection.textContent = compteur + (
-      compteur > 1
-        ? " commandes livrées"
-        : " commande livrée"
-    );
-  }
-
-  if (compteur === 0) {
-    zone.innerHTML = `
-      <p>Aucune commande livrée pour le moment.</p>
-    `;
-    return;
-  }
-
-  zone.innerHTML = historique.slice().reverse().map(c => `
-
-    <div class="carte">
-
-      <b>Commande : ${securiserTexte(c.idCommande)}</b>
-
-      <br>
-
-      Client :
-      ${securiserTexte(c.nomClient)}
-
-      <br>
-
-      Téléphone :
-      ${securiserTexte(c.telephone || "Non renseigné")}
-
-      <br>
-
-      Produits :
-      ${securiserTexte(c.produits)}
-
-      <br>
-
-      Total :
-      <b>${formaterPrix(c.total)}</b>
-
-      <br>
-
-      Paiement :
-      ${securiserTexte(c.paiement)}
-
-      <br>
-
-      Lieu de livraison :
-      ${securiserTexte(c.adresse)}
-
-      <br>
-
-      Statut :
-      <b>${securiserTexte(c.statut || "Livrée")}</b>
-
-    </div>
-
-  `).join("");
-}
-
-// ================================================
-// 10. AFFICHAGE ET GESTION DU STOCK
-// ================================================
-
-function afficherStock() {
-
-  const zone = document.getElementById("liste-admin");
-
-  if (!zone) return;
-
-  if (!produits.length) {
-    zone.innerHTML = "<p>Aucun produit disponible.</p>";
-    return;
-  }
-
-  zone.innerHTML = produits.map(p => {
-
-    const stock = Number(p.stock) || 0;
-
-    const statutStock = stock <= 0
-      ? "❌ ÉPUISÉ"
-      : stock <= 5
-        ? "⚠️ STOCK FAIBLE"
-        : "✅ DISPONIBLE";
-
-    return `
-
-      <div class="carte" data-produit-id="${securiserTexte(p.id)}">
-
-        <h3>${securiserTexte(p.nom)}</h3>
-
-        <p>
-          <b>Référence :</b>
-          ${securiserTexte(p.id)}
-        </p>
-
-        <p>
-          <b>Prix :</b>
-          ${formaterPrix(p.prix)}
-        </p>
-
-        <p>
-          <b>Ancien prix :</b>
-          ${Number(p.ancienPrix) > 0
-            ? formaterPrix(p.ancienPrix)
-            : "Aucun"
-          }
-        </p>
-
-        <p>
-          <b>Catégorie :</b>
-          ${securiserTexte(p.categorie)}
-        </p>
-
-        <p>
-          <b>Stock disponible :</b>
-          ${stock}
-        </p>
-
-        <p>
-          <b>État du stock :</b>
-          ${statutStock}
-        </p>
-
-        <hr>
-
-        <label>
-          Quantité à ajouter :
-        </label>
-
-        <input
-          type="number"
-          class="quantite-reappro"
-          min="1"
-          step="1"
-          value="10"
-          style="width:100%;padding:10px;margin:8px 0;"
-        >
-
-        <button
-          type="button"
-          class="btn-stock-ajouter"
-          style="padding:10px 15px;cursor:pointer;"
-        >
-          ＋ Ajouter au stock
-        </button>
-
-      </div>
-
-    `;
-
-  }).join("");
-
-  // Activation des boutons de réapprovisionnement
-
-  zone.querySelectorAll(".btn-stock-ajouter").forEach(bouton => {
-
-    bouton.addEventListener("click", async function () {
-
-      const carte = this.closest("[data-produit-id]");
-
-      if (!carte) return;
-
-      const id = carte.dataset.produitId;
-
-      const champ = carte.querySelector(".quantite-reappro");
-
-      await ajouterAuStock(id, champ, this);
-
-    });
-
-  });
-}
-
-// ================================================
-// 11. AJOUTER UNE QUANTITÉ AU STOCK
-// ================================================
-
-async function ajouterAuStock(id, champ, bouton) {
-
-  const token = sessionStorage.getItem("tokenABLAVI");
-
-  if (!token) {
-    alert("Votre session a expiré. Veuillez vous reconnecter.");
-    deconnexion();
-    return;
-  }
-
-  const quantite = Number(champ.value);
-
-  if (
-    champ.value.trim() === "" ||
-    !Number.isSafeInteger(quantite) ||
-    quantite <= 0
-  ) {
-    alert("Veuillez saisir une quantité entière supérieure à zéro.");
-    champ.focus();
-    return;
-  }
-
-  const confirmation = confirm(
-    "Voulez-vous ajouter " + quantite +
-    " unité(s) au stock de ce produit ?"
-  );
-
-  if (!confirmation) return;
-
-  bouton.disabled = true;
-  bouton.textContent = "Enregistrement...";
-
-  try {
-
-    const resultat = await envoyerRequete({
-
-      type: "updateStock",
-
-      token: token,
-
-      id: id,
-
-      delta: quantite
-
-    });
-
-    if (!resultat.ok) {
-      alert(resultat.error || "Impossible de modifier le stock.");
-      return;
+    if (!champ || !champ.value.trim()) {
+        afficherMessage("Saisis ton mot de passe.");
+        return;
     }
 
-    alert("Stock mis à jour avec succès !");
+    try {
+
+        const { data, error } = await db.auth.signInWithPassword({
+            email: EMAIL_ADMIN,
+            password: champ.value
+        });
+
+        if (error) throw error;
+
+        await verifierAdministrateur(data.user);
+
+        sessionAdmin = data.session;
+
+        champ.value = "";
+
+        await ouvrirAdministration();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Connexion impossible.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 6. OUVERTURE DE L'ADMINISTRATION
+// =========================================================
+
+async function ouvrirAdministration() {
+
+    if (element("login")) {
+        element("login").style.display = "none";
+    }
+
+    if (element("admin")) {
+        element("admin").classList.remove("admin-cache");
+    }
 
     await chargerTout();
-
-  } catch (erreur) {
-
-    console.error("Erreur de mise à jour du stock :", erreur);
-
-    alert("Une erreur est survenue pendant la modification du stock.");
-
-  } finally {
-
-    bouton.disabled = false;
-    bouton.textContent = "＋ Ajouter au stock";
-
-  }
 }
 
-// ================================================
-// 12. AFFICHAGE DES PRODUITS AJOUTÉS
-// ================================================
+// =========================================================
+// 7. DÉCONNEXION
+// =========================================================
 
-function afficherProduitsAjoutes() {
+async function deconnexion() {
 
-  const zone = document.getElementById("liste-mes-produits");
+    try {
 
-  if (!zone) return;
+        const { error } = await db.auth.signOut();
 
-  if (!produits.length) {
-    zone.innerHTML = "<p>Aucun produit enregistré.</p>";
-    return;
-  }
+        if (error) throw error;
 
-  zone.innerHTML = produits.map(p => {
+        sessionAdmin = null;
 
-    const image = lienImageSecurise(p.image);
+        window.location.reload();
 
-    return `
+    } catch (erreur) {
 
-      <div class="carte">
+        afficherErreur("Déconnexion impossible.", erreur);
 
-        <h3>${securiserTexte(p.nom)}</h3>
-
-        <p>
-          <b>ID du produit :</b>
-          ${securiserTexte(p.id)}
-        </p>
-
-        ${image ? `
-          <p>
-            <img
-              src="${securiserTexte(image)}"
-              alt="${securiserTexte(p.nom)}"
-              loading="lazy"
-              style="width:100px;height:100px;object-fit:cover;border-radius:8px;"
-            >
-          </p>
-        ` : `
-          <p>Image non renseignée.</p>
-        `}
-
-        <p>
-          <b>Prix actuel :</b>
-          ${formaterPrix(p.prix)}
-        </p>
-
-        <p>
-          <b>Ancien prix :</b>
-          ${Number(p.ancienPrix) > 0
-            ? formaterPrix(p.ancienPrix)
-            : "Aucun"
-          }
-        </p>
-
-        <p>
-          <b>Catégorie :</b>
-          ${securiserTexte(p.categorie)}
-        </p>
-
-        <p>
-          <b>Stock :</b>
-          ${Number(p.stock) || 0}
-        </p>
-
-        <p>
-          <b>Description :</b>
-          ${securiserTexte(p.description || "Aucune description")}
-        </p>
-
-      </div>
-
-    `;
-
-  }).join("");
+    }
 }
 
-// ================================================
-// 13. AJOUTER UN PRODUIT
-// ================================================
+// =========================================================
+// 8. MOT DE PASSE OUBLIÉ
+// =========================================================
+
+async function motDePasseOublie() {
+
+    const confirmation = confirm(
+        "Envoyer un lien de récupération à " +
+        EMAIL_ADMIN +
+        " ?"
+    );
+
+    if (!confirmation) return;
+
+    try {
+
+        const { error } = await db.auth.resetPasswordForEmail(
+            EMAIL_ADMIN,
+            {
+                redirectTo:
+                    window.location.origin +
+                    window.location.pathname
+            }
+        );
+
+        if (error) throw error;
+
+        afficherMessage(
+            "Demande envoyée.\n\n" +
+            "Consulte ta boîte Gmail : " +
+            EMAIL_ADMIN +
+            "\n\nPense également à vérifier les courriers indésirables."
+        );
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible d'envoyer le lien de récupération.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 9. AFFICHER LE FORMULAIRE DE NOUVEAU MOT DE PASSE
+// =========================================================
+
+function afficherFormulaireNouveauMdp() {
+
+    const formulaire = element("reset-password-form");
+
+    if (formulaire) {
+        formulaire.style.display = "block";
+    }
+
+    if (element("login")) {
+        element("login").style.display = "block";
+    }
+
+    if (element("admin")) {
+        element("admin").classList.add("admin-cache");
+    }
+
+    afficherMessage(
+        "Tu peux maintenant saisir ton nouveau mot de passe."
+    );
+}
+
+// =========================================================
+// 10. MODIFIER LE MOT DE PASSE
+// =========================================================
+
+async function changerMotDePasse() {
+
+    const nouveau = element("nouveau-mdp").value;
+    const confirmation = element("confirmer-mdp").value;
+
+    if (nouveau.length < 8) {
+        afficherMessage(
+            "Le mot de passe doit contenir au moins 8 caractères."
+        );
+        return;
+    }
+
+    if (nouveau !== confirmation) {
+        afficherMessage(
+            "Les deux mots de passe ne correspondent pas."
+        );
+        return;
+    }
+
+    try {
+
+        const { error } = await db.auth.updateUser({
+            password: nouveau
+        });
+
+        if (error) throw error;
+
+        afficherMessage(
+            "Ton mot de passe a été modifié avec succès."
+        );
+
+        await db.auth.signOut();
+
+        window.location.href =
+            window.location.origin +
+            window.location.pathname;
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de modifier le mot de passe.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 11. VÉRIFIER LA SESSION AU DÉMARRAGE
+// =========================================================
+
+async function verifierSession() {
+
+    try {
+
+        const { data, error } = await db.auth.getSession();
+
+        if (error) throw error;
+
+        const session = data.session;
+
+        if (session) {
+
+            const { data: userData } = await db.auth.getUser();
+
+            if (userData.user) {
+
+                await verifierAdministrateur(userData.user);
+
+                sessionAdmin = session;
+
+                await ouvrirAdministration();
+
+            }
+
+        }
+
+    } catch (erreur) {
+
+        console.error(
+            "Vérification de session :",
+            erreur
+        );
+
+        await db.auth.signOut();
+
+        if (element("login")) {
+            element("login").style.display = "block";
+        }
+
+        if (element("admin")) {
+            element("admin").classList.add("admin-cache");
+        }
+
+    }
+}
+
+// =========================================================
+// 12. CHARGEMENT DE TOUTES LES DONNÉES
+// =========================================================
+
+async function chargerTout() {
+
+    try {
+
+        await Promise.all([
+            chargerProduits(),
+            chargerCommandes(),
+            chargerHistorique(),
+            chargerPromotions(),
+            chargerAvis()
+        ]);
+
+        actualiserDashboard();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Erreur pendant le chargement des données.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 13. CHARGEMENT DES PRODUITS
+// =========================================================
+
+async function chargerProduits() {
+
+    const { data, error } = await db
+        .from("produits")
+        .select("*")
+        .order("date_creation", { ascending: false });
+
+    if (error) throw error;
+
+    produits = data || [];
+
+    afficherProduits();
+}
+
+// =========================================================
+// 14. AFFICHAGE DES PRODUITS
+// =========================================================
+
+function afficherProduits() {
+
+    const html = produits.length
+        ? `
+        <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Référence</th>
+                    <th>Produit</th>
+                    <th>Prix</th>
+                    <th>Stock</th>
+                    <th>État</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${produits.map(p => `
+                    <tr>
+                        <td>${echapperHTML(p.reference || "-")}</td>
+                        <td>${echapperHTML(p.nom)}</td>
+                        <td>${formaterPrix(p.prix)}</td>
+                        <td>
+                            <strong>${p.stock}</strong>
+                        </td>
+                        <td>
+                            ${Number(p.stock) <= 0
+                                ? '<span class="rouge">ÉPUISÉ</span>'
+                                : "Disponible"}
+                        </td>
+                        <td>
+                            <button
+                                type="button"
+                                onclick="modifierStock('${p.id}')"
+                            >
+                                Modifier le stock
+                            </button>
+                        </td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+        </div>
+        `
+        : afficherVide("Aucun produit disponible.");
+
+    if (element("liste-admin")) {
+        element("liste-admin").innerHTML = html;
+    }
+
+    if (element("liste-mes-produits")) {
+        element("liste-mes-produits").innerHTML = html;
+    }
+}
+
+// =========================================================
+// 15. MODIFICATION DU STOCK
+// =========================================================
+
+async function modifierStock(id) {
+
+    const produit = produits.find(p => p.id === id);
+
+    if (!produit) return;
+
+    const saisie = prompt(
+        "Stock actuel : " + produit.stock +
+        "\n\nSaisis la nouvelle quantité :"
+    );
+
+    if (saisie === null) return;
+
+    const nouveauStock = Number(saisie);
+
+    if (
+        !Number.isInteger(nouveauStock) ||
+        nouveauStock < 0
+    ) {
+        afficherMessage(
+            "Saisis une quantité entière supérieure ou égale à zéro."
+        );
+        return;
+    }
+
+    try {
+
+        const { error } = await db
+            .from("produits")
+            .update({ stock: nouveauStock })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        afficherMessage("Stock modifié avec succès.");
+
+        await chargerProduits();
+
+        actualiserDashboard();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de modifier le stock.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 16. GÉNÉRATION AUTOMATIQUE DE RÉFÉRENCE
+// =========================================================
+
+function genererReference() {
+
+    let reference;
+
+    do {
+
+        reference =
+            "ABL-" +
+            Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    } while (
+        produits.some(p => p.reference === reference)
+    );
+
+    return reference;
+}
+
+// =========================================================
+// 17. AJOUTER UN PRODUIT
+// =========================================================
 
 async function ajouterProduit() {
 
-  const token = sessionStorage.getItem("tokenABLAVI");
+    const nom = element("new-nom").value.trim();
 
-  if (!token) {
-    alert("Votre session a expiré. Veuillez vous reconnecter.");
-    deconnexion();
-    return;
-  }
+    const prix = Number(element("new-prix").value);
 
-  const nom = document.getElementById("new-nom").value.trim();
+    const ancienPrixTexte =
+        element("new-ancien-prix").value;
 
-  const prixTexte = document.getElementById("new-prix").value;
+    const ancienPrix =
+        ancienPrixTexte === ""
+            ? null
+            : Number(ancienPrixTexte);
 
-  const ancienPrixTexte = document.getElementById(
-    "new-ancien-prix"
-  ).value;
+    const categorie = element("new-cat").value;
 
-  const categorie = document.getElementById("new-cat").value;
+    const stock = Number(element("new-stock").value);
 
-  const stockTexte = document.getElementById("new-stock").value;
+    const image = element("new-image").value.trim();
 
-  const image = document.getElementById("new-image").value.trim();
+    const description =
+        element("new-description").value.trim();
 
-  const description = document.getElementById(
-    "new-description"
-  ).value.trim();
-
-  const prix = Number(prixTexte);
-
-  const ancienPrix = ancienPrixTexte === ""
-    ? 0
-    : Number(ancienPrixTexte);
-
-  const stock = Number(stockTexte);
-
-  if (!nom) {
-    alert("Veuillez saisir le nom du produit.");
-    return;
-  }
-
-  if (prixTexte === "" || !Number.isFinite(prix) || prix <= 0) {
-    alert("Veuillez saisir un prix valide.");
-    return;
-  }
-
-  if (
-    ancienPrixTexte !== "" &&
-    (
-      !Number.isFinite(ancienPrix) ||
-      ancienPrix < 0
-    )
-  ) {
-    alert("Veuillez saisir un ancien prix valide.");
-    return;
-  }
-
-  if (ancienPrix > 0 && ancienPrix <= prix) {
-    alert("L'ancien prix doit être supérieur au prix actuel.");
-    return;
-  }
-
-  if (
-    stockTexte === "" ||
-    !Number.isFinite(stock) ||
-    stock < 0
-  ) {
-    alert("Veuillez saisir une quantité de stock valide.");
-    return;
-  }
-
-  if (image) {
-    const urlImage = lienImageSecurise(image);
-
-    if (!urlImage) {
-      alert("Le lien de l'image doit commencer par http:// ou https://.");
-      return;
-    }
-  }
-
-  const bouton = document.querySelector(".btn-ajouter-produit");
-
-  if (bouton) {
-    bouton.disabled = true;
-    bouton.textContent = "Enregistrement...";
-  }
-
-  try {
-
-    const resultat = await envoyerRequete({
-
-      type: "ajoutProduit",
-
-      token: token,
-
-      nom: nom,
-
-      prix: prix,
-
-      ancienPrix: ancienPrix,
-
-      image: image,
-
-      categorie: categorie,
-
-      stock: stock,
-
-      description: description
-
-    });
-
-    if (!resultat.ok) {
-      alert(resultat.error || "Impossible d'ajouter le produit.");
-      return;
+    if (!nom || !prix || prix <= 0) {
+        afficherMessage(
+            "Vérifie le nom et le prix du produit."
+        );
+        return;
     }
 
-    alert("Produit ajouté avec succès !");
-
-    document.getElementById("new-nom").value = "";
-    document.getElementById("new-prix").value = "";
-    document.getElementById("new-ancien-prix").value = "";
-    document.getElementById("new-cat").selectedIndex = 0;
-    document.getElementById("new-stock").value = "10";
-    document.getElementById("new-image").value = "";
-    document.getElementById("new-description").value = "";
-
-    await chargerTout();
-
-  } catch (erreur) {
-
-    console.error("Erreur lors de l'ajout :", erreur);
-
-    alert(
-      "Une erreur est survenue lors de l'ajout du produit. Vérifiez votre connexion."
-    );
-
-  } finally {
-
-    if (bouton) {
-      bouton.disabled = false;
-      bouton.textContent = "＋ Ajouter le produit";
+    if (
+        !Number.isInteger(stock) ||
+        stock < 0
+    ) {
+        afficherMessage("Stock invalide.");
+        return;
     }
 
-  }
+    if (
+        ancienPrix !== null &&
+        (!Number.isFinite(ancienPrix) || ancienPrix < 0)
+    ) {
+        afficherMessage("Ancien prix invalide.");
+        return;
+    }
+
+    if (
+        ancienPrix !== null &&
+        ancienPrix <= prix
+    ) {
+        afficherMessage(
+            "L'ancien prix doit être supérieur au prix actuel."
+        );
+        return;
+    }
+
+    const reference = genererReference();
+
+    try {
+
+        const { error } = await db
+            .from("produits")
+            .insert({
+                reference: reference,
+                nom: nom,
+                prix: prix,
+                ancien_prix: ancienPrix,
+                categorie: categorie,
+                stock: stock,
+                image: image || null,
+                description: description || null,
+                actif: true
+            });
+
+        if (error) throw error;
+
+        afficherMessage(
+            "Produit ajouté avec succès.\n\n" +
+            "Référence : " + reference
+        );
+
+        element("new-nom").value = "";
+        element("new-prix").value = "";
+        element("new-ancien-prix").value = "";
+        element("new-stock").value = "10";
+        element("new-image").value = "";
+        element("new-description").value = "";
+
+        await chargerProduits();
+
+        actualiserDashboard();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible d'ajouter le produit.",
+            erreur
+        );
+
+    }
 }
 
-// ================================================
-// 14. AFFICHAGE DES PROMOTIONS
-// ================================================
+// =========================================================
+// 18. CHARGEMENT DES COMMANDES
+// =========================================================
 
-function afficherPromos() {
+async function chargerCommandes() {
 
-  const zone = document.getElementById("liste-promos");
+    const { data, error } = await db
+        .from("commandes")
+        .select(`
+            *,
+            details_commandes (
+                id,
+                reference_produit,
+                nom_produit,
+                prix_unitaire,
+                quantite,
+                sous_total
+            )
+        `)
+        .order("date_creation", { ascending: false });
 
-  if (!zone) return;
+    if (error) throw error;
 
-  if (!promotions.length) {
-    zone.innerHTML = `
-      <p>Aucune promotion enregistrée pour le moment.</p>
-    `;
-    return;
-  }
+    commandes = data || [];
 
-  const dateDuJour = obtenirDateDuJour();
-
-  zone.innerHTML = promotions.map(promo => {
-
-    const code = securiserTexte(promo.code);
-
-    const type = String(promo.type || "").toLowerCase();
-
-    const valeur = Number(promo.valeur) || 0;
-
-    const reduction = type === "pourcent"
-      ? valeur + " % de réduction"
-      : formaterPrix(valeur) + " de réduction";
-
-    const actif = promo.actif === true ||
-      String(promo.actif).toLowerCase() === "true" ||
-      String(promo.actif) === "1";
-
-    const dateExpiration = String(
-      promo.dateExpiration || ""
-    ).trim();
-
-    const expirationValide = /^\d{4}-\d{2}-\d{2}$/.test(
-      dateExpiration
-    );
-
-    let statut;
-
-    if (!actif) {
-      statut = "❌ Désactivée";
-    } else if (!expirationValide) {
-      statut = "⚠️ Expiration non renseignée";
-    } else if (dateDuJour > dateExpiration) {
-      statut = "⏰ Expirée";
-    } else {
-      statut = "✅ Active";
-    }
-
-    let dateCreation = "Non renseignée";
-
-    if (promo.dateCreation) {
-      const dateObjet = new Date(promo.dateCreation);
-
-      if (!isNaN(dateObjet.getTime())) {
-        dateCreation = dateObjet.toLocaleDateString("fr-FR");
-      }
-    }
-
-    const dateExpirationFormatee = expirationValide
-      ? formaterDateExpiration(dateExpiration)
-      : "Non renseignée";
-
-    return `
-      <div class="carte">
-
-        <h3>${code}</h3>
-
-        <p>
-          <b>Réduction :</b>
-          ${securiserTexte(reduction)}
-        </p>
-
-        <p>
-          <b>Type :</b>
-          ${type === "pourcent" ? "Pourcentage" : "Montant fixe"}
-        </p>
-
-        <p>
-          <b>Statut :</b>
-          ${statut}
-        </p>
-
-        <p>
-          <b>Date de création :</b>
-          ${securiserTexte(dateCreation)}
-        </p>
-
-        <p>
-          <b>Date d'expiration :</b>
-          ${securiserTexte(dateExpirationFormatee)}
-        </p>
-
-      </div>
-    `;
-
-  }).join("");
+    afficherCommandes();
 }
 
-// ================================================
-// 15. CRÉATION D'UN CODE PROMOTIONNEL
-// ================================================
+// =========================================================
+// 19. AFFICHAGE DES COMMANDES
+// =========================================================
+
+function afficherCommandes() {
+
+    const compteur = commandes.length;
+
+    if (element("nb-commandes")) {
+        element("nb-commandes").textContent = compteur;
+    }
+
+    if (element("nb-commandes-section")) {
+        element("nb-commandes-section").textContent =
+            compteur + (compteur > 1 ? " commandes" : " commande");
+    }
+
+    if (!element("liste-commandes")) return;
+
+    if (!commandes.length) {
+        element("liste-commandes").innerHTML =
+            afficherVide("Aucune commande pour le moment.");
+        return;
+    }
+
+    element("liste-commandes").innerHTML =
+        commandes.map(c => `
+
+            <div class="commande-card">
+
+                <h3>
+                    Commande ${echapperHTML(c.numero_commande)}
+                </h3>
+
+                <p>
+                    <strong>Cliente :</strong>
+                    ${echapperHTML(c.nom_client)}
+                </p>
+
+                <p>
+                    <strong>Téléphone :</strong>
+                    ${echapperHTML(c.telephone_client)}
+                </p>
+
+                <p>
+                    <strong>Date :</strong>
+                    ${formaterDateHeure(c.date_creation)}
+                </p>
+
+                <p>
+                    <strong>Paiement :</strong>
+                    ${echapperHTML(c.paiement)}
+                </p>
+
+                <p>
+                    <strong>Total :</strong>
+                    ${formaterPrix(c.total)}
+                </p>
+
+                <p>
+                    <strong>Statut :</strong>
+                    ${echapperHTML(c.statut)}
+                </p>
+
+                <h4>Articles commandés</h4>
+
+                <ul>
+                    ${(c.details_commandes || []).map(d => `
+                        <li>
+                            ${echapperHTML(d.nom_produit)}
+                            × ${d.quantite}
+                            — ${formaterPrix(d.sous_total)}
+                        </li>
+                    `).join("")}
+                </ul>
+
+                <label>
+                    Modifier le statut :
+                </label>
+
+                <select
+                    onchange="changerStatutCommande('${c.id}', this.value)"
+                >
+                    <option value="En attente"
+                        ${c.statut === "En attente" ? "selected" : ""}>
+                        En attente
+                    </option>
+
+                    <option value="En préparation"
+                        ${c.statut === "En préparation" ? "selected" : ""}>
+                        En préparation
+                    </option>
+
+                    <option value="Livrée"
+                        ${c.statut === "Livrée" ? "selected" : ""}>
+                        Livrée
+                    </option>
+
+                    <option value="Annulée"
+                        ${c.statut === "Annulée" ? "selected" : ""}>
+                        Annulée
+                    </option>
+                </select>
+
+            </div>
+
+        `).join("");
+}
+
+// =========================================================
+// 20. MODIFICATION DU STATUT D'UNE COMMANDE
+// =========================================================
+
+async function changerStatutCommande(id, statut) {
+
+    if (statut === "Livrée") {
+
+        afficherMessage(
+            "L'archivage automatique des commandes livrées " +
+            "nécessite une fonction SQL sécurisée.\n\n" +
+            "Cette fonction sera ajoutée avant d'activer cette opération."
+        );
+
+        await chargerCommandes();
+
+        return;
+    }
+
+    const confirmation = confirm(
+        "Modifier le statut de cette commande ?"
+    );
+
+    if (!confirmation) {
+        await chargerCommandes();
+        return;
+    }
+
+    try {
+
+        const { error } = await db
+            .from("commandes")
+            .update({ statut: statut })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        afficherMessage("Statut modifié avec succès.");
+
+        await chargerCommandes();
+
+        actualiserDashboard();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de modifier le statut.",
+            erreur
+        );
+
+        await chargerCommandes();
+
+    }
+}
+
+// =========================================================
+// 21. CHARGEMENT DE L'HISTORIQUE
+// =========================================================
+
+async function chargerHistorique() {
+
+    const { data, error } = await db
+        .from("historique_commandes")
+        .select("*")
+        .order("date_archivage", { ascending: false });
+
+    if (error) throw error;
+
+    historique = data || [];
+
+    afficherHistorique();
+}
+
+// =========================================================
+// 22. AFFICHAGE DE L'HISTORIQUE
+// =========================================================
+
+function afficherHistorique() {
+
+    const compteur = historique.length;
+
+    if (element("nb-historique")) {
+        element("nb-historique").textContent = compteur;
+    }
+
+    if (element("nb-historique-section")) {
+        element("nb-historique-section").textContent =
+            compteur + " commande(s) livrée(s)";
+    }
+
+    if (!element("liste-historique")) return;
+
+    if (!historique.length) {
+        element("liste-historique").innerHTML =
+            afficherVide("Aucune commande archivée.");
+        return;
+    }
+
+    element("liste-historique").innerHTML =
+        historique.map(h => `
+
+            <div class="commande-card">
+
+                <h3>
+                    ${echapperHTML(h.numero_commande)}
+                </h3>
+
+                <p>
+                    <strong>Cliente :</strong>
+                    ${echapperHTML(h.nom_client)}
+                </p>
+
+                <p>
+                    <strong>Téléphone :</strong>
+                    ${echapperHTML(h.telephone_client || "-")}
+                </p>
+
+                <p>
+                    <strong>Total :</strong>
+                    ${formaterPrix(h.total)}
+                </p>
+
+                <p>
+                    <strong>Paiement :</strong>
+                    ${echapperHTML(h.paiement || "-")}
+                </p>
+
+                <p>
+                    <strong>Date de commande :</strong>
+                    ${formaterDate(h.date_commande)}
+                </p>
+
+                <p>
+                    <strong>Date d'archivage :</strong>
+                    ${formaterDateHeure(h.date_archivage)}
+                </p>
+
+                <p>
+                    <strong>Statut :</strong>
+                    ${echapperHTML(h.statut)}
+                </p>
+
+            </div>
+
+        `).join("");
+}
+
+// =========================================================
+// 23. CHARGEMENT DES PROMOTIONS
+// =========================================================
+
+async function chargerPromotions() {
+
+    const { data, error } = await db
+        .from("promotions")
+        .select("*")
+        .order("date_creation", { ascending: false });
+
+    if (error) throw error;
+
+    promotions = data || [];
+
+    afficherPromotions();
+}
+
+// =========================================================
+// 24. AFFICHAGE DES PROMOTIONS
+// =========================================================
+
+function afficherPromotions() {
+
+    if (!element("liste-promos")) return;
+
+    if (!promotions.length) {
+        element("liste-promos").innerHTML =
+            afficherVide("Aucune promotion créée.");
+        return;
+    }
+
+    element("liste-promos").innerHTML =
+        promotions.map(p => {
+
+            const expiree =
+                p.date_expiration < new Date().toISOString().slice(0, 10);
+
+            return `
+
+                <div class="commande-card">
+
+                    <h3>${echapperHTML(p.code)}</h3>
+
+                    <p>
+                        <strong>Type :</strong>
+                        ${p.type === "pourcent"
+                            ? "Pourcentage"
+                            : "Montant fixe"}
+                    </p>
+
+                    <p>
+                        <strong>Valeur :</strong>
+                        ${p.valeur}
+                        ${p.type === "pourcent" ? "%" : " F CFA"}
+                    </p>
+
+                    <p>
+                        <strong>Expiration :</strong>
+                        ${formaterDate(p.date_expiration)}
+                    </p>
+
+                    <p>
+                        <strong>État :</strong>
+                        ${!p.actif
+                            ? "Désactivée"
+                            : expiree
+                                ? "Expirée"
+                                : "Active"}
+                    </p>
+
+                    <button
+                        type="button"
+                        onclick="changerEtatPromo('${p.id}', ${!p.actif})"
+                    >
+                        ${p.actif ? "Désactiver" : "Activer"}
+                    </button>
+
+                </div>
+
+            `;
+
+        }).join("");
+}
+
+// =========================================================
+// 25. CRÉATION D'UNE PROMOTION
+// =========================================================
 
 async function creerPromo() {
 
-  const token = sessionStorage.getItem("tokenABLAVI");
+    const code = element("promo-code").value
+        .trim()
+        .toUpperCase();
 
-  if (!token) {
-    alert("Votre session a expiré. Veuillez vous reconnecter.");
-    deconnexion();
-    return;
-  }
+    const type = element("promo-type").value;
 
-  const champCode = document.getElementById("promo-code");
-  const champType = document.getElementById("promo-type");
-  const champValeur = document.getElementById("promo-valeur");
-  const champExpiration = document.getElementById("promo-expiration");
+    const valeur = Number(element("promo-valeur").value);
 
-  if (
-    !champCode ||
-    !champType ||
-    !champValeur ||
-    !champExpiration
-  ) {
-    alert(
-      "Impossible de trouver tous les champs du formulaire de promotion. Vérifiez notamment le champ de date d'expiration."
+    const expiration = element("promo-expiration").value;
+
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+        afficherMessage(
+            "Le code doit contenir entre 3 et 30 caractères : " +
+            "lettres, chiffres, tirets ou tirets bas."
+        );
+        return;
+    }
+
+    if (!["pourcent", "montant"].includes(type)) {
+        afficherMessage("Type de promotion invalide.");
+        return;
+    }
+
+    if (!Number.isFinite(valeur) || valeur <= 0) {
+        afficherMessage("Valeur de réduction invalide.");
+        return;
+    }
+
+    if (type === "pourcent" && valeur > 100) {
+        afficherMessage(
+            "Une réduction en pourcentage ne peut pas dépasser 100 %."
+        );
+        return;
+    }
+
+    const aujourdHui = new Date().toISOString().slice(0, 10);
+
+    if (!expiration || expiration < aujourdHui) {
+        afficherMessage(
+            "La date d'expiration doit être aujourd'hui ou une date future."
+        );
+        return;
+    }
+
+    try {
+
+        const { error } = await db
+            .from("promotions")
+            .insert({
+                code: code,
+                type: type,
+                valeur: valeur,
+                date_expiration: expiration,
+                actif: true
+            });
+
+        if (error) throw error;
+
+        afficherMessage(
+            "Promotion créée avec succès."
+        );
+
+        element("promo-code").value = "";
+        element("promo-valeur").value = "";
+        element("promo-expiration").value = "";
+
+        await chargerPromotions();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de créer la promotion.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 26. ACTIVER / DÉSACTIVER UNE PROMOTION
+// =========================================================
+
+async function changerEtatPromo(id, actif) {
+
+    try {
+
+        const { error } = await db
+            .from("promotions")
+            .update({ actif: actif })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        afficherMessage(
+            actif
+                ? "Promotion activée."
+                : "Promotion désactivée."
+        );
+
+        await chargerPromotions();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de modifier cette promotion.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 27. CHARGEMENT DES AVIS
+// =========================================================
+
+async function chargerAvis() {
+
+    const { data, error } = await db
+        .from("avis")
+        .select("*")
+        .order("date_creation", { ascending: false });
+
+    if (error) throw error;
+
+    avis = data || [];
+
+    afficherAvis();
+}
+
+// =========================================================
+// 28. AFFICHAGE DES AVIS
+// =========================================================
+
+function afficherAvis() {
+
+    const enAttente = avis.filter(
+        a => a.statut === "En attente"
+    ).length;
+
+    if (element("nb-avis")) {
+        element("nb-avis").textContent = enAttente;
+    }
+
+    if (element("nb-avis-section")) {
+        element("nb-avis-section").textContent =
+            avis.length + " avis";
+    }
+
+    if (!element("liste-avis")) return;
+
+    if (!avis.length) {
+        element("liste-avis").innerHTML =
+            afficherVide("Aucun avis reçu.");
+        return;
+    }
+
+    element("liste-avis").innerHTML =
+        avis.map(a => `
+
+            <div class="commande-card">
+
+                <h3>${echapperHTML(a.nom)}</h3>
+
+                <p>
+                    <strong>Produit :</strong>
+                    ${echapperHTML(a.nom_produit || "Produit supprimé")}
+                </p>
+
+                <p>
+                    <strong>Note :</strong>
+                    ${"⭐".repeat(a.note)}
+                </p>
+
+                <p>
+                    <strong>Message :</strong>
+                    ${echapperHTML(a.message)}
+                </p>
+
+                <p>
+                    <strong>Date :</strong>
+                    ${formaterDateHeure(a.date_creation)}
+                </p>
+
+                <p>
+                    <strong>Statut :</strong>
+                    ${echapperHTML(a.statut)}
+                </p>
+
+                <button
+                    type="button"
+                    onclick="modifierStatutAvis('${a.id}', 'Publié')"
+                >
+                    Publier
+                </button>
+
+                <button
+                    type="button"
+                    onclick="modifierStatutAvis('${a.id}', 'Refusé')"
+                >
+                    Refuser
+                </button>
+
+                <button
+                    type="button"
+                    onclick="modifierStatutAvis('${a.id}', 'En attente')"
+                >
+                    En attente
+                </button>
+
+            </div>
+
+        `).join("");
+}
+
+// =========================================================
+// 29. MODÉRATION DES AVIS
+// =========================================================
+
+async function modifierStatutAvis(id, statut) {
+
+    const confirmation = confirm(
+        "Modifier le statut de cet avis ?"
     );
-    return;
-  }
 
-  const code = champCode.value
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, "");
+    if (!confirmation) return;
 
-  const typePromo = champType.value;
+    try {
 
-  const valeurTexte = champValeur.value.trim();
-  const valeur = Number(valeurTexte);
+        const { data, error } = await db.rpc(
+            "modifier_statut_avis",
+            {
+                p_avis_id: id,
+                p_statut: statut
+            }
+        );
 
-  const dateExpiration = champExpiration.value;
+        if (error) throw error;
 
-  if (!code) {
-    alert("Veuillez saisir un code promotionnel.");
-    champCode.focus();
-    return;
-  }
+        if (data && data.succes === false) {
+            throw new Error(data.message);
+        }
 
-  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
-    alert(
-      "Le code doit contenir entre 3 et 30 caractères : lettres, chiffres, tirets ou underscores."
+        afficherMessage(
+            "Statut de l'avis modifié avec succès."
+        );
+
+        await chargerAvis();
+
+    } catch (erreur) {
+
+        afficherErreur(
+            "Impossible de modifier cet avis.",
+            erreur
+        );
+
+    }
+}
+
+// =========================================================
+// 30. TABLEAU DE BORD
+// =========================================================
+
+function actualiserDashboard() {
+
+    const totalVentes = historique.reduce(
+        (total, commande) =>
+            total + Number(commande.total || 0),
+        0
     );
-    champCode.focus();
-    return;
-  }
 
-  if (
-    typePromo !== "pourcent" &&
-    typePromo !== "montant"
-  ) {
-    alert("Veuillez choisir un type de promotion valide.");
-    champType.focus();
-    return;
-  }
+    const commandesEnCours = commandes.filter(
+        c => !["Livrée", "Annulée"].includes(c.statut)
+    ).length;
 
-  if (
-    valeurTexte === "" ||
-    !Number.isFinite(valeur) ||
-    valeur <= 0
-  ) {
-    alert("Veuillez saisir une valeur supérieure à zéro.");
-    champValeur.focus();
-    return;
-  }
+    const produitsActifs = produits.filter(
+        p => p.actif === true
+    );
 
-  if (typePromo === "pourcent" && valeur > 100) {
-    alert("La réduction en pourcentage ne peut pas dépasser 100 %.");
-    champValeur.focus();
-    return;
-  }
+    const produitsEpuises = produitsActifs.filter(
+        p => Number(p.stock) <= 0
+    ).length;
 
-  if (
-    typePromo === "montant" &&
-    !Number.isSafeInteger(valeur)
-  ) {
-    alert("Le montant de la réduction doit être un nombre entier.");
-    champValeur.focus();
-    return;
-  }
+    if (element("dash-ventes")) {
+        element("dash-ventes").textContent =
+            formaterPrix(totalVentes);
+    }
 
-  if (!dateExpiration) {
-    alert("Veuillez choisir une date d'expiration.");
-    champExpiration.focus();
-    return;
-  }
+    if (element("dash-commandes")) {
+        element("dash-commandes").textContent =
+            commandesEnCours;
+    }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateExpiration)) {
-    alert("La date d'expiration est invalide.");
-    champExpiration.focus();
-    return;
-  }
+    if (element("dash-produits")) {
+        element("dash-produits").textContent =
+            produitsActifs.length;
+    }
 
-  if (dateExpiration < obtenirDateDuJour()) {
-    alert("La date d'expiration ne peut pas être dans le passé.");
-    champExpiration.focus();
-    return;
-  }
+    if (element("dash-epuises")) {
+        element("dash-epuises").textContent =
+            produitsEpuises;
+    }
 
-  const bouton = document.querySelector(".btn-creer-promo");
+    afficherTopProduit();
 
-  if (bouton) {
-    bouton.disabled = true;
-    bouton.textContent = "Création en cours...";
-  }
+    afficherDernieresCommandes();
+}
 
-  try {
+// =========================================================
+// 31. PRODUIT LE PLUS VENDU
+// =========================================================
 
-    const resultat = await envoyerRequete({
+function afficherTopProduit() {
 
-      type: "creerPromo",
+    const ventes = {};
 
-      token: token,
+    const toutesLesDetails = [];
 
-      code: code,
+    commandes.forEach(c => {
+        toutesLesDetails.push(
+            ...(c.details_commandes || [])
+        );
+    });
 
-      typePromo: typePromo,
+    historique.forEach(h => {
 
-      valeur: valeur,
-
-      dateExpiration: dateExpiration
+        if (Array.isArray(h.details)) {
+            toutesLesDetails.push(...h.details);
+        }
 
     });
 
-    if (!resultat.ok) {
-      alert(resultat.error || "Impossible de créer la promotion.");
-      return;
+    toutesLesDetails.forEach(d => {
+
+        const nom = d.nom_produit || d.nom || "Produit";
+
+        ventes[nom] =
+            (ventes[nom] || 0) + Number(d.quantite || 0);
+
+    });
+
+    const classement = Object.entries(ventes)
+        .sort((a, b) => b[1] - a[1]);
+
+    if (!element("top-produit")) return;
+
+    if (!classement.length) {
+
+        element("top-produit").innerHTML =
+            afficherVide("Aucune vente enregistrée.");
+
+        return;
     }
 
-    alert(resultat.message || "Promotion créée avec succès !");
+    element("top-produit").innerHTML = `
+        <h3>${echapperHTML(classement[0][0])}</h3>
+        <p>${classement[0][1]} article(s) vendu(s)</p>
+    `;
+}
 
-    champCode.value = "";
-    champValeur.value = "";
-    champType.selectedIndex = 0;
-    champExpiration.value = "";
+// =========================================================
+// 32. DERNIÈRES COMMANDES
+// =========================================================
 
-    await chargerTout();
+function afficherDernieresCommandes() {
 
-  } catch (erreur) {
+    if (!element("dernieres-commandes")) return;
 
-    console.error("Erreur de création de promotion :", erreur);
+    const dernieres = commandes.slice(0, 5);
 
-    alert(
-      "Une erreur est survenue lors de la création de la promotion."
-    );
+    if (!dernieres.length) {
 
-  } finally {
+        element("dernieres-commandes").innerHTML =
+            afficherVide("Aucune commande récente.");
+
+        return;
+    }
+
+    element("dernieres-commandes").innerHTML =
+        dernieres.map(c => `
+
+            <div class="commande-resume">
+
+                <strong>
+                    ${echapperHTML(c.numero_commande)}
+                </strong>
+
+                <p>
+                    ${echapperHTML(c.nom_client)}
+                </p>
+
+                <p>
+                    ${formaterPrix(c.total)}
+                </p>
+
+                <span>
+                    ${echapperHTML(c.statut)}
+                </span>
+
+            </div>
+
+        `).join("");
+}
+
+// =========================================================
+// 33. NAVIGATION ENTRE LES ONGLETS
+// =========================================================
+
+function montrerOnglet(nom, bouton) {
+
+    document.querySelectorAll(".section-admin").forEach(section => {
+        section.classList.add("onglet-cache");
+    });
+
+    document.querySelectorAll(".onglet-btn").forEach(btn => {
+        btn.classList.remove("actif");
+    });
+
+    const section = element("onglet-" + nom);
+
+    if (section) {
+        section.classList.remove("onglet-cache");
+    }
 
     if (bouton) {
-      bouton.disabled = false;
-      bouton.textContent = "Créer le code promotionnel";
+        bouton.classList.add("actif");
     }
 
-  }
 }
 
-// ================================================
-// 16. NAVIGATION ENTRE LES ONGLETS
-// ================================================
+// =========================================================
+// 34. ÉCOUTE DES ÉVÉNEMENTS SUPABASE
+// =========================================================
 
-function montrerOnglet(nom, btn) {
+db.auth.onAuthStateChange((event, session) => {
 
-  document.querySelectorAll(".onglet-btn").forEach(b => {
-    b.classList.remove("actif");
-  });
+    if (event === "PASSWORD_RECOVERY") {
 
-  if (btn) {
-    btn.classList.add("actif");
-  }
+        setTimeout(() => {
+            afficherFormulaireNouveauMdp();
+        }, 0);
 
-  [
-    "dashboard",
-    "stock",
-    "commandes",
-    "historique",
-    "ajout",
-    "promos"
-  ].forEach(id => {
-
-    const onglet = document.getElementById("onglet-" + id);
-
-    if (onglet) {
-      onglet.classList.add("onglet-cache");
     }
 
-  });
+});
 
-  const selection = document.getElementById("onglet-" + nom);
+// =========================================================
+// 35. INITIALISATION
+// =========================================================
 
-  if (selection) {
-    selection.classList.remove("onglet-cache");
-  }
-}
+document.addEventListener("DOMContentLoaded", () => {
+
+    const boutonOublie = element(
+        "btn-mot-de-passe-oublie"
+    );
+
+    if (boutonOublie) {
+
+        boutonOublie.addEventListener(
+            "click",
+            motDePasseOublie
+        );
+
+    }
+
+    verifierSession();
+
+});
+
+// =========================================================
+// 36. FONCTIONS ACCESSIBLES DEPUIS LE HTML
+// =========================================================
+
+window.verifierMdp = verifierMdp;
+window.deconnexion = deconnexion;
+window.motDePasseOublie = motDePasseOublie;
+window.changerMotDePasse = changerMotDePasse;
+
+window.ajouterProduit = ajouterProduit;
+window.modifierStock = modifierStock;
+
+window.creerPromo = creerPromo;
+window.changerEtatPromo = changerEtatPromo;
+
+window.changerStatutCommande = changerStatutCommande;
+window.modifierStatutAvis = modifierStatutAvis;
+
+window.montrerOnglet = montrerOnglet;
