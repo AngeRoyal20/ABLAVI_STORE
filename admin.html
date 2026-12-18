@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -16,7 +16,9 @@
     <div class="login-icon">✦</div>
     <p class="sur-titre">ESPACE PRIVÉ</p>
     <h1>ABLAVI STORE</h1>
-    <p class="login-description">Connecte-toi pour gérer ta boutique.</p>
+    <p class="login-description">
+      Connecte-toi pour gérer ta boutique.
+    </p>
 
     <label for="mdp">Mot de passe administrateur</label>
     <input
@@ -38,9 +40,9 @@
     <!-- MOT DE PASSE OUBLIÉ -->
     <button
       type="button"
-      onclick="motDePasseOublie()"
+      id="btn-mot-de-passe-oublie"
       class="btn-entrer"
-      style="margin-top:12px; background:transparent; color:#75415f; border:1px solid #75415f;"
+      style="margin-top:12px;background:transparent;color:#75415f;border:1px solid #75415f;"
     >
       Mot de passe oublié ?
     </button>
@@ -48,7 +50,7 @@
     <!-- FORMULAIRE NOUVEAU MOT DE PASSE -->
     <div
       id="reset-password-form"
-      style="display:none; margin-top:25px;"
+      style="display:none;margin-top:25px;"
     >
       <h3>Nouveau mot de passe</h3>
 
@@ -79,7 +81,9 @@
       </button>
     </div>
 
-    <p class="login-footer">Administration sécurisée</p>
+    <p class="login-footer">
+      Administration sécurisée
+    </p>
   </section>
 
 
@@ -88,8 +92,10 @@
 
     <!-- EN-TÊTE -->
     <header class="top">
+
       <div class="brand">
         <div class="brand-icon">A</div>
+
         <div>
           <h1>ABLAVI STORE</h1>
           <p>Administration de la boutique</p>
@@ -97,6 +103,7 @@
       </div>
 
       <div class="top-actions">
+
         <a href="index.html" class="lien-retour">
           ↗ Voir la boutique
         </a>
@@ -108,6 +115,7 @@
         >
           Déconnexion
         </button>
+
       </div>
     </header>
 
@@ -165,6 +173,15 @@
         <span>◇</span> Promotions
       </button>
 
+      <button
+        type="button"
+        class="onglet onglet-btn"
+        onclick="montrerOnglet('avis', this)"
+      >
+        <span>⭐</span> Avis clients
+        (<span id="nb-avis">0</span>)
+      </button>
+
     </nav>
 
 
@@ -172,16 +189,23 @@
     <main class="contenu">
 
       <!-- TABLEAU DE BORD -->
-      <section id="onglet-dashboard" class="section-admin">
+      <section
+        id="onglet-dashboard"
+        class="section-admin"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">VUE D'ENSEMBLE</p>
             <h2>Tableau de bord</h2>
             <p>Voici les statistiques de ta boutique.</p>
           </div>
 
-          <div class="date-badge">ABLAVI STORE ✦</div>
+          <div class="date-badge">
+            ABLAVI STORE ✦
+          </div>
+
         </div>
 
         <div class="dash">
@@ -216,6 +240,7 @@
 
           <!-- PRODUIT LE PLUS VENDU -->
           <div class="form-box">
+
             <div class="bloc-titre">
               <div>
                 <p class="sur-titre">PERFORMANCES</p>
@@ -226,10 +251,12 @@
             <div id="top-produit" class="zone-vide">
               Calcul des ventes...
             </div>
+
           </div>
 
           <!-- DERNIÈRES COMMANDES -->
           <div class="form-box">
+
             <div class="bloc-titre">
               <div>
                 <p class="sur-titre">ACTIVITÉ RÉCENTE</p>
@@ -240,16 +267,22 @@
             <div id="dernieres-commandes">
               Aucune commande
             </div>
+
           </div>
 
         </div>
+
       </section>
 
 
       <!-- GESTION DU STOCK -->
-      <section id="onglet-stock" class="section-admin onglet-cache">
+      <section
+        id="onglet-stock"
+        class="section-admin onglet-cache"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">INVENTAIRE</p>
             <h2>Gestion du stock</h2>
@@ -257,6 +290,7 @@
           </div>
 
           <div class="section-icon">📦</div>
+
         </div>
 
         <div class="form-box">
@@ -269,9 +303,13 @@
 
 
       <!-- COMMANDES -->
-      <section id="onglet-commandes" class="section-admin onglet-cache">
+      <section
+        id="onglet-commandes"
+        class="section-admin onglet-cache"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">VENTES</p>
             <h2>Gestion des commandes</h2>
@@ -279,6 +317,7 @@
           </div>
 
           <div class="section-icon">🛍️</div>
+
         </div>
 
         <div class="form-box">
@@ -286,7 +325,10 @@
           <div class="bloc-titre">
             <h3>Liste des commandes</h3>
 
-            <span class="compteur" id="nb-commandes-section">
+            <span
+              class="compteur"
+              id="nb-commandes-section"
+            >
               0 commande
             </span>
           </div>
@@ -296,13 +338,18 @@
           </div>
 
         </div>
+
       </section>
 
 
-      <!-- HISTORIQUE DES COMMANDES LIVRÉES -->
-      <section id="onglet-historique" class="section-admin onglet-cache">
+      <!-- HISTORIQUE -->
+      <section
+        id="onglet-historique"
+        class="section-admin onglet-cache"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">ARCHIVES DES VENTES</p>
             <h2>Historique des commandes</h2>
@@ -310,6 +357,7 @@
           </div>
 
           <div class="section-icon">📚</div>
+
         </div>
 
         <div class="form-box">
@@ -317,7 +365,10 @@
           <div class="bloc-titre">
             <h3>Commandes livrées</h3>
 
-            <span class="compteur" id="nb-historique-section">
+            <span
+              class="compteur"
+              id="nb-historique-section"
+            >
               0 commande livrée
             </span>
           </div>
@@ -327,13 +378,18 @@
           </div>
 
         </div>
+
       </section>
 
 
       <!-- AJOUT DE PRODUITS -->
-      <section id="onglet-ajout" class="section-admin onglet-cache">
+      <section
+        id="onglet-ajout"
+        class="section-admin onglet-cache"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">CATALOGUE</p>
             <h2>Ajouter un produit</h2>
@@ -341,6 +397,7 @@
           </div>
 
           <div class="section-icon">＋</div>
+
         </div>
 
         <div class="form-box">
@@ -349,9 +406,9 @@
 
           <div class="form-grid">
 
-            <!-- NOM -->
             <div class="champ">
               <label for="new-nom">Nom du produit</label>
+
               <input
                 type="text"
                 id="new-nom"
@@ -360,9 +417,9 @@
               >
             </div>
 
-            <!-- PRIX -->
             <div class="champ">
               <label for="new-prix">Prix actuel (F CFA)</label>
+
               <input
                 type="number"
                 id="new-prix"
@@ -372,19 +429,21 @@
               >
             </div>
 
-            <!-- ANCIEN PRIX -->
             <div class="champ">
               <label for="new-ancien-prix">Ancien prix (F CFA)</label>
+
               <input
                 type="number"
                 id="new-ancien-prix"
                 placeholder="Ex : 4000"
                 min="0"
               >
-              <small>Laisser vide si le produit n'est pas en promotion.</small>
+
+              <small>
+                Laisser vide si le produit n'est pas en promotion.
+              </small>
             </div>
 
-            <!-- CATÉGORIE -->
             <div class="champ">
               <label for="new-cat">Catégorie</label>
 
@@ -398,9 +457,9 @@
               </select>
             </div>
 
-            <!-- STOCK -->
             <div class="champ">
               <label for="new-stock">Quantité en stock</label>
+
               <input
                 type="number"
                 id="new-stock"
@@ -411,20 +470,25 @@
               >
             </div>
 
-            <!-- IMAGE -->
             <div class="champ champ-large">
               <label for="new-image">Lien de la photo</label>
+
               <input
                 type="url"
                 id="new-image"
                 placeholder="https://..."
               >
-              <small>Tu peux laisser ce champ vide.</small>
+
+              <small>
+                Tu peux laisser ce champ vide.
+              </small>
             </div>
 
-            <!-- DESCRIPTION -->
             <div class="champ champ-large">
-              <label for="new-description">Description du produit</label>
+              <label for="new-description">
+                Description du produit
+              </label>
+
               <textarea
                 id="new-description"
                 rows="4"
@@ -444,21 +508,27 @@
 
         </div>
 
-        <!-- LISTE DES PRODUITS AJOUTÉS -->
         <div class="form-box">
+
           <h3>Mes produits ajoutés</h3>
+
           <div id="liste-mes-produits">
             Chargement des produits...
           </div>
+
         </div>
 
       </section>
 
 
       <!-- PROMOTIONS -->
-      <section id="onglet-promos" class="section-admin onglet-cache">
+      <section
+        id="onglet-promos"
+        class="section-admin onglet-cache"
+      >
 
         <div class="titre-section">
+
           <div>
             <p class="sur-titre">FIDÉLISATION</p>
             <h2>Codes promotionnels</h2>
@@ -466,6 +536,7 @@
           </div>
 
           <div class="section-icon">🎁</div>
+
         </div>
 
         <div class="form-box">
@@ -475,7 +546,10 @@
           <div class="form-grid">
 
             <div class="champ">
-              <label for="promo-code">Code promotionnel</label>
+              <label for="promo-code">
+                Code promotionnel
+              </label>
+
               <input
                 type="text"
                 id="promo-code"
@@ -484,7 +558,9 @@
             </div>
 
             <div class="champ">
-              <label for="promo-type">Type de réduction</label>
+              <label for="promo-type">
+                Type de réduction
+              </label>
 
               <select id="promo-type">
                 <option value="pourcent">Pourcentage (%)</option>
@@ -493,7 +569,10 @@
             </div>
 
             <div class="champ">
-              <label for="promo-valeur">Valeur de la réduction</label>
+              <label for="promo-valeur">
+                Valeur de la réduction
+              </label>
+
               <input
                 type="number"
                 id="promo-valeur"
@@ -502,14 +581,17 @@
               >
             </div>
 
-            <!-- DATE D'EXPIRATION -->
             <div class="champ">
-              <label for="promo-expiration">Date d'expiration</label>
+              <label for="promo-expiration">
+                Date d'expiration
+              </label>
+
               <input
                 type="date"
                 id="promo-expiration"
                 required
               >
+
               <small>
                 Dernier jour de validité du code promotionnel.
               </small>
@@ -528,11 +610,53 @@
         </div>
 
         <div class="form-box">
+
           <h3>Promotions disponibles</h3>
 
           <div id="liste-promos">
             Aucune promotion
           </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- AVIS CLIENTS -->
+      <section
+        id="onglet-avis"
+        class="section-admin onglet-cache"
+      >
+
+        <div class="titre-section">
+
+          <div>
+            <p class="sur-titre">SATISFACTION CLIENT</p>
+            <h2>Gestion des avis clients</h2>
+            <p>Consulte et modère les avis reçus.</p>
+          </div>
+
+          <div class="section-icon">⭐</div>
+
+        </div>
+
+        <div class="form-box">
+
+          <div class="bloc-titre">
+            <h3>Liste des avis</h3>
+
+            <span
+              class="compteur"
+              id="nb-avis-section"
+            >
+              0 avis
+            </span>
+          </div>
+
+          <div id="liste-avis">
+            Chargement des avis...
+          </div>
+
         </div>
 
       </section>
@@ -542,14 +666,19 @@
 
     <!-- PIED DE PAGE -->
     <footer class="footer-admin">
+
       <p>ABLAVI STORE · Espace d'administration</p>
-      <span>Gestion de ta boutique en toute simplicité ✦</span>
+
+      <span>
+        Gestion de ta boutique en toute simplicité ✦
+      </span>
+
     </footer>
 
   </div>
 
 
-  <!-- BIBLIOTHÈQUE SUPABASE -->
+  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- JAVASCRIPT ADMINISTRATION -->
